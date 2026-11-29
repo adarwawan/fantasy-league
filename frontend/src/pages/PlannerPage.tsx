@@ -19,6 +19,7 @@ import { PositionFilter } from '../components/ui/PositionFilter';
 import { PriceRange } from '../components/ui/PriceRange';
 import { InlineEmpty } from '../components/ui/EmptyState';
 import { PageHeader } from '../components/layout/PageHeader';
+import { RankImpactPanel } from '../components/planner/RankImpactPanel';
 import { usePageTitle } from '../hooks/usePageTitle';
 
 type Position = Player['position'];
@@ -300,6 +301,16 @@ export function PlannerPage() {
           </p>
         </div>
       </div>
+
+      {picks.length > 0 && (
+        <RankImpactPanel
+          game={game}
+          squadIds={pickedIds}
+          basePlayers={data.players}
+          baseTopN={data.meta.top_n_size}
+          onSelect={setSelectedPlayer}
+        />
+      )}
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Squad column */}
