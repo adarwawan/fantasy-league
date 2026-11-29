@@ -23,14 +23,15 @@ const THREATS_PREVIEW = 8;
 
 interface Props {
   game:      string;
-  squadIds:  Set<string>;
+  /** Squad player id → EO multiplier (bench 0, start 1, captain 2). */
+  multiplierById: Map<string, number>;
   /** Players already loaded by the planner (largest tier); reused when that tier is selected. */
   basePlayers: Player[];
   baseTopN:    number;
   onSelect:  (p: Player) => void;
 }
 
-export function RankImpactPanel({ game, squadIds, basePlayers, baseTopN, onSelect }: Props) {
+export function RankImpactPanel({ game, multiplierById, basePlayers, baseTopN, onSelect }: Props) {
   const tiers = topNOptionsFor(game);
   const [tier, setTier] = useState<number>(baseTopN);
   const [showAllThreats, setShowAllThreats] = useState(false);
@@ -45,8 +46,8 @@ export function RankImpactPanel({ game, squadIds, basePlayers, baseTopN, onSelec
   const result = useMemo(() => {
     if (!topNPlayers || !eoPlayers) return null;
     const eoById = new Map(eoPlayers.map(p => [p.id, p.effective_ownership]));
-    return computeRankImpact(topNPlayers, eoById, squadIds);
-  }, [topNPlayers, eoPlayers, squadIds]);
+    return computeRankImpact(topNPlayers, eoById, multiplierById);
+  }, [topNPlayers, eoPlayers, multiplierById]);
 
   const tierLabel = `Top-${topNLabel(tier)}`;
   const eoLabel = `EO ${topNLabel(EO_TIER)}`;
@@ -62,7 +63,7 @@ export function RankImpactPanel({ game, squadIds, basePlayers, baseTopN, onSelec
         <div>
           <h2 className="text-sm font-semibold text-slate-300">Rank impact</h2>
           <p className="text-[11px] text-slate-500">
-            Your squad vs managers near the top: % = your ownership minus the tier's ({tierLabel} ownership and Top {EO_TIER.toLocaleString()} EO).
+            Your squad vs managers near the top: % = your share minus the tier's ({tierLabel} ownership, and Top {EO_TIER.toLocaleString()} EO where your bench counts 0% and your captain 200%).
           </p>
         </div>
         <Field label="Compare ownership with">
@@ -88,17 +89,17 @@ export function RankImpactPanel({ game, squadIds, basePlayers, baseTopN, onSelec
             <ImpactCard
               kind="differential"
               title="Differentials"
-              hint={`Players you own that most managers near the top don't. When they score, you climb. Shown when either % is above +${DIFFERENTIAL_MIN}%.`}
+              hint={`Players you start that most managers near the top don't. When they score, you climb. Shown when either % is above +${DIFFERENTIAL_MIN}%.`}
               rows={result.differentials}
               tierLabel={tierLabel}
               eoLabel={eoLabel}
-              empty="No squad player is owned by less than half of these managers."
+              empty="No starter is owned by less than half of these managers."
               onSelect={onSelect}
             />
             <ImpactCard
               kind="threat"
               title="Threats"
-              hint={`Players you don't own (or own less of) that hurt your rank when they score. Shown when either % is below ${THREAT_MAX}%.`}
+              hint={`Players you don't own, bench, or don't captain that hurt your rank when they score. Shown when either % is below ${THREAT_MAX}%.`}
               rows={visibleThreats}
               tierLabel={tierLabel}
               eoLabel={eoLabel}
@@ -187,7 +188,11 @@ function ImpactTile({
       <div className="flex items-center gap-1.5 text-[11px] text-slate-400 tabular-nums">
         <PositionBadge position={player.position} />
         <span>£{player.price.toFixed(1)}m</span>
-        {kind === 'threat' && row.owned && <span className="text-amber-400" title="In your squad, but under-owned vs Top-1k EO (captaincy)">owned</span>}
+        {kind === 'threat' && row.owned && (
+          row.multiplier === 0
+            ? <span className="text-amber-400" title="On your bench: his points don't count for you">benched</span>
+            : <span className="text-amber-400" title="In your XI, but under-owned vs Top-1k EO (captaincy)">owned</span>
+        )}
       </div>
       <div className="text-[11px] text-slate-500 tabular-nums">
         {last ? <>GW{last.gw} <span className="text-slate-300">{last.points} pts</span></> : 'No recent GW'}
