@@ -6,6 +6,7 @@ import { SearchInput } from '../ui/SearchInput';
 import { PositionFilter } from '../ui/PositionFilter';
 import { PriceRange } from '../ui/PriceRange';
 import { SegmentedControl } from '../ui/SegmentedControl';
+import { topNLabel, topNOptionsFor } from '../../utils/ownership';
 
 // Fallback bounds used before player data is available. The live floor/cap are
 // derived from the cheapest/most expensive loaded player (see PlayersPage) and
@@ -13,18 +14,6 @@ import { SegmentedControl } from '../ui/SegmentedControl';
 // automatically.
 const PRICE_MIN_FALLBACK = 4.0;
 const PRICE_MAX_FALLBACK = 15.5;
-
-const TOP_N_OPTIONS: Record<string, readonly number[]> = {
-  wcf: [100, 1000],
-  fpl: [1000, 10000, 100000],
-};
-
-function topNLabel(n: number): string {
-  if (n >= 100000) return '100k';
-  if (n >= 10000)  return '10k';
-  if (n >= 1000)   return '1k';
-  return String(n);
-}
 
 interface Props {
   game:         string;
@@ -41,7 +30,7 @@ interface Props {
 export function PlayerFilters({ game, params, onChange, search, onSearch, searchRef, priceMin, priceMax }: Props) {
   const PRICE_MIN = priceMin ?? PRICE_MIN_FALLBACK;
   const PRICE_MAX = priceMax ?? PRICE_MAX_FALLBACK;
-  const topNOptions = TOP_N_OPTIONS[game] ?? TOP_N_OPTIONS['fpl'];
+  const topNOptions = topNOptionsFor(game);
   const topN     = params.top_n     ?? topNOptions[topNOptions.length - 1];
   const minPrice = params.min_price ?? PRICE_MIN;
   const maxPrice = params.max_price ?? PRICE_MAX;

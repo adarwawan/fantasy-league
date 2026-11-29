@@ -1,0 +1,216 @@
+import { useMemo, useState } from 'react';
+import { usePlayers } from '../../hooks/usePlayers';
+import type { Player } from '../../types/player';
+import { TeamBadge } from '../ui/TeamBadge';
+import { PositionBadge } from '../common/PositionBadge';
+import { SegmentedControl } from '../ui/SegmentedControl';
+import { Field } from '../ui/Field';
+import { QueryBoundary } from '../ui/QueryBoundary';
+import { InlineEmpty } from '../ui/EmptyState';
+import { topNLabel, topNOptionsFor } from '../../utils/ownership';
+import {
+  DIFFERENTIAL_MIN,
+  EO_TIER,
+  THREAT_MAX,
+  computeRankImpact,
+  formatDelta,
+  type RankImpact,
+} from '../../utils/rankImpact';
+
+// Threats come from the whole player pool, so the list can get long early in a
+// season when the template is tight. Show the worst few, expand on demand.
+const THREATS_PREVIEW = 8;
+
+interface Props {
+  game:      string;
+  squadIds:  Set<string>;
+  /** Players already loaded by the planner (largest tier); reused when that tier is selected. */
+  basePlayers: Player[];
+  baseTopN:    number;
+  onSelect:  (p: Player) => void;
+}
+
+export function RankImpactPanel({ game, squadIds, basePlayers, baseTopN, onSelect }: Props) {
+  const tiers = topNOptionsFor(game);
+  const [tier, setTier] = useState<number>(baseTopN);
+  const [showAllThreats, setShowAllThreats] = useState(false);
+
+  // Same query key as the planner when the default tier is selected, so no refetch.
+  const topNQuery = usePlayers(game, tier === baseTopN ? {} : { top_n: tier });
+  const eoQuery = usePlayers(game, baseTopN === EO_TIER ? {} : { top_n: EO_TIER });
+
+  const topNPlayers = tier === baseTopN ? basePlayers : topNQuery.data?.players;
+  const eoPlayers = baseTopN === EO_TIER ? basePlayers : eoQuery.data?.players;
+
+  const result = useMemo(() => {
+    if (!topNPlayers || !eoPlayers) return null;
+    const eoById = new Map(eoPlayers.map(p => [p.id, p.effective_ownership]));
+    return computeRankImpact(topNPlayers, eoById, squadIds);
+  }, [topNPlayers, eoPlayers, squadIds]);
+
+  const tierLabel = `Top-${topNLabel(tier)}`;
+  const eoLabel = `EO ${topNLabel(EO_TIER)}`;
+  const loading = !result && (topNQuery.isLoading || eoQuery.isLoading);
+  const failed = !result && (topNQuery.isError || eoQuery.isError);
+
+  const threats = result?.threats ?? [];
+  const visibleThreats = showAllThreats ? threats : threats.slice(0, THREATS_PREVIEW);
+
+  return (
+    <section className="mb-6">
+      <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
+        <div>
+          <h2 className="text-sm font-semibold text-slate-300">Rank impact</h2>
+          <p className="text-[11px] text-slate-500">
+            Your squad vs managers near the top: % = your ownership minus the tier's ({tierLabel} ownership and Top {EO_TIER.toLocaleString()} EO).
+          </p>
+        </div>
+        <Field label="Compare ownership with">
+          <SegmentedControl
+            label="Top-N tier for rank impact"
+            size="sm"
+            value={String(tier)}
+            onChange={v => setTier(Number(v))}
+            options={tiers.map(n => ({ value: String(n), label: `Top-${topNLabel(n)}` }))}
+          />
+        </Field>
+      </div>
+
+      <QueryBoundary
+        isLoading={loading}
+        isError={failed}
+        onRetry={() => { topNQuery.refetch(); eoQuery.refetch(); }}
+        what="ownership tiers"
+        skeleton={<div className="h-40 animate-pulse rounded-lg bg-slate-800/50" aria-label="Loading rank impact" />}
+      >
+        {result && (
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <ImpactCard
+              kind="differential"
+              title="Differentials"
+              hint={`Players you own that most managers near the top don't. When they score, you climb. Shown when either % is above +${DIFFERENTIAL_MIN}%.`}
+              rows={result.differentials}
+              tierLabel={tierLabel}
+              eoLabel={eoLabel}
+              empty="No squad player is owned by less than half of these managers."
+              onSelect={onSelect}
+            />
+            <ImpactCard
+              kind="threat"
+              title="Threats"
+              hint={`Players you don't own (or own less of) that hurt your rank when they score. Shown when either % is below ${THREAT_MAX}%.`}
+              rows={visibleThreats}
+              tierLabel={tierLabel}
+              eoLabel={eoLabel}
+              empty="Nobody outside your squad is a big threat at this tier."
+              onSelect={onSelect}
+              footer={
+                threats.length > THREATS_PREVIEW ? (
+                  <button
+                    type="button"
+                    onClick={() => setShowAllThreats(v => !v)}
+                    className="text-xs text-indigo-400 hover:text-indigo-300"
+                  >
+                    {showAllThreats ? 'Show fewer' : `Show all ${threats.length}`}
+                  </button>
+                ) : undefined
+              }
+            />
+          </div>
+        )}
+      </QueryBoundary>
+    </section>
+  );
+}
+
+function ImpactCard({
+  kind, title, hint, rows, tierLabel, eoLabel, empty, onSelect, footer,
+}: {
+  kind:      'differential' | 'threat';
+  title:     string;
+  hint:      string;
+  rows:      RankImpact[];
+  tierLabel: string;
+  eoLabel:   string;
+  empty:     string;
+  onSelect:  (p: Player) => void;
+  footer?:   React.ReactNode;
+}) {
+  return (
+    <div className="rounded-lg border border-slate-700/50 bg-slate-800/40">
+      <div className="border-b border-slate-700/50 px-4 py-2.5">
+        <h3 className="text-sm font-semibold text-slate-100">
+          {kind === 'differential' ? '🎲' : '⚠️'} {title}
+          <span className="ml-1.5 text-xs font-normal text-slate-500 tabular-nums">{rows.length > 0 ? `(${rows.length})` : ''}</span>
+        </h3>
+        <p className="mt-0.5 text-[11px] text-slate-500">{hint}</p>
+      </div>
+      <div className="p-3">
+        {rows.length === 0 ? (
+          <InlineEmpty>{empty}</InlineEmpty>
+        ) : (
+          <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-2">
+            {rows.map(r => (
+              <ImpactTile key={r.player.id} row={r} kind={kind} tierLabel={tierLabel} eoLabel={eoLabel} onSelect={onSelect} />
+            ))}
+          </div>
+        )}
+        {footer && <div className="mt-2 text-center">{footer}</div>}
+      </div>
+    </div>
+  );
+}
+
+function ImpactTile({
+  row, kind, tierLabel, eoLabel, onSelect,
+}: {
+  row:       RankImpact;
+  kind:      'differential' | 'threat';
+  tierLabel: string;
+  eoLabel:   string;
+  onSelect:  (p: Player) => void;
+}) {
+  const { player } = row;
+  const next = player.fixtures[0];
+  const last = player.recent_points[player.recent_points.length - 1];
+  return (
+    <button
+      type="button"
+      onClick={() => onSelect(player)}
+      aria-label={`View ${player.name}`}
+      className="flex flex-col items-stretch gap-1 rounded-md border border-slate-700/50 bg-slate-900/40 p-2 text-left focus:outline-none focus:ring-1 focus:ring-indigo-500 hover:border-slate-600"
+    >
+      <div className="flex items-center gap-1.5 min-w-0">
+        <TeamBadge name={player.team.name} code={player.team.short_name} size="xs" />
+        <span className="truncate text-sm font-semibold text-slate-100">{player.name}</span>
+      </div>
+      <div className="flex items-center gap-1.5 text-[11px] text-slate-400 tabular-nums">
+        <PositionBadge position={player.position} />
+        <span>£{player.price.toFixed(1)}m</span>
+        {kind === 'threat' && row.owned && <span className="text-amber-400" title="In your squad, but under-owned vs Top-1k EO (captaincy)">owned</span>}
+      </div>
+      <div className="text-[11px] text-slate-500 tabular-nums">
+        {last ? <>GW{last.gw} <span className="text-slate-300">{last.points} pts</span></> : 'No recent GW'}
+        {next && <> · next {next.opp} ({next.ha})</>}
+      </div>
+      <DeltaPill label={tierLabel} value={row.topNDelta} kind={kind} />
+      <DeltaPill label={eoLabel} value={row.eoDelta} kind={kind} />
+    </button>
+  );
+}
+
+function DeltaPill({ label, value, kind }: { label: string; value: number | null; kind: 'differential' | 'threat' }) {
+  const crossed =
+    value !== null && (kind === 'differential' ? value > DIFFERENTIAL_MIN : value < THREAT_MAX);
+  const tone = crossed
+    ? kind === 'differential'
+      ? 'bg-emerald-500/20 text-emerald-300'
+      : 'bg-red-500/20 text-red-300'
+    : 'bg-slate-700/40 text-slate-400';
+  return (
+    <div className={`flex items-center justify-between rounded px-1.5 py-0.5 text-xs tabular-nums ${tone}`}>
+      <span className="text-[10px] uppercase tracking-wide opacity-80">{label}</span>
+      <span className="font-semibold">{value === null ? '—' : formatDelta(value)}</span>
+    </div>
+  );
+}
