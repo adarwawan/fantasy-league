@@ -20,6 +20,8 @@ import { PriceRange } from '../components/ui/PriceRange';
 import { InlineEmpty } from '../components/ui/EmptyState';
 import { PageHeader } from '../components/layout/PageHeader';
 import { RankImpactPanel } from '../components/planner/RankImpactPanel';
+import { SegmentedControl } from '../components/ui/SegmentedControl';
+import { ROLE_MULTIPLIER, type LineupRole } from '../utils/rankImpact';
 import { usePageTitle } from '../hooks/usePageTitle';
 
 type Position = Player['position'];
@@ -28,6 +30,14 @@ type Position = Player['position'];
 const SQUAD_QUOTA: Record<Position, number> = { GK: 2, DEF: 5, MID: 5, FWD: 3 };
 const POSITION_ORDER: Position[] = ['GK', 'DEF', 'MID', 'FWD'];
 const MAX_PER_CLUB = 3;
+const STARTERS = 11;
+// Minimum starters per position in a valid FPL formation (exactly 1 GK).
+const XI_MIN: Record<Position, number> = { GK: 1, DEF: 3, MID: 2, FWD: 1 };
+const ROLE_OPTIONS: { value: LineupRole; label: string }[] = [
+  { value: 'start', label: 'XI' },
+  { value: 'bench', label: 'Bench' },
+  { value: 'captain', label: 'C' },
+];
 const PLANNER_DESCRIPTION =
   'Build a 15-player squad against the position and club limits, and track your budget as you go.';
 const DEFAULT_TEAM_VALUE = 100.0;
@@ -39,9 +49,12 @@ const ENTRY_LOADER_GAMES = ['fpl'];
 
 // A picked player carries an editable sell price — a squad member's real value
 // can differ from the current market price (profit is split with the game).
+// The lineup role only feeds the EO side of rank impact; it's a plan for the
+// next deadline, so it's freely editable and not forced to a valid formation.
 interface Pick {
   player:    Player;
   sellPrice: number;
+  role:      LineupRole;
 }
 
 function storageKey(game: string) {
@@ -50,7 +63,7 @@ function storageKey(game: string) {
 
 interface PersistedState {
   teamValue: number;
-  picks:     { id: string; sellPrice: number }[];
+  picks:     { id: string; sellPrice: number; role?: LineupRole }[]; // role absent in pre-lineup saves
 }
 
 export function PlannerPage() {
@@ -85,7 +98,7 @@ export function PlannerPage() {
         const restored: Pick[] = [];
         for (const s of saved.picks) {
           const player = byId.get(s.id);
-          if (player) restored.push({ player, sellPrice: s.sellPrice });
+          if (player) restored.push({ player, sellPrice: s.sellPrice, role: s.role ?? 'start' });
         }
         setTeamValue(saved.teamValue ?? DEFAULT_TEAM_VALUE);
         setPicks(restored);
@@ -104,12 +117,19 @@ export function PlannerPage() {
     if (!hydrated) return;
     const payload: PersistedState = {
       teamValue,
-      picks: picks.map(p => ({ id: p.player.id, sellPrice: p.sellPrice })),
+      picks: picks.map(p => ({ id: p.player.id, sellPrice: p.sellPrice, role: p.role })),
     };
     localStorage.setItem(storageKey(game), JSON.stringify(payload));
   }, [teamValue, picks, hydrated, game]);
 
   const pickedIds = useMemo(() => new Set(picks.map(p => p.player.id)), [picks]);
+
+  const multiplierById = useMemo(
+    () => new Map(picks.map(p => [p.player.id, ROLE_MULTIPLIER[p.role]])),
+    [picks],
+  );
+
+  const lineupWarning = useMemo(() => lineupProblem(picks), [picks]);
 
   const posCounts = useMemo(() => {
     const c: Record<Position, number> = { GK: 0, DEF: 0, MID: 0, FWD: 0 };
@@ -143,7 +163,9 @@ export function PlannerPage() {
   const addPlayer = useCallback((player: Player) => {
     setPicks(prev => {
       if (prev.some(p => p.player.id === player.id)) return prev;
-      return [...prev, { player, sellPrice: player.price }];
+      // Fill the XI first; once 11 start, new picks go to the bench.
+      const starters = prev.filter(p => p.role !== 'bench').length;
+      return [...prev, { player, sellPrice: player.price, role: starters < STARTERS ? 'start' : 'bench' }];
     });
   }, []);
 
@@ -153,6 +175,15 @@ export function PlannerPage() {
 
   const updateSellPrice = useCallback((id: string, sellPrice: number) => {
     setPicks(prev => prev.map(p => (p.player.id === id ? { ...p, sellPrice } : p)));
+  }, []);
+
+  // One armband: captaining a player returns the previous captain to the XI.
+  const setRole = useCallback((id: string, role: LineupRole) => {
+    setPicks(prev => prev.map(p => {
+      if (p.player.id === id) return { ...p, role };
+      if (role === 'captain' && p.role === 'captain') return { ...p, role: 'start' };
+      return p;
+    }));
   }, []);
 
   const clearSquad = useCallback(() => setPicks([]), []);
@@ -171,7 +202,13 @@ export function PlannerPage() {
       const loaded: Pick[] = [];
       for (const p of entry.picks) {
         const player = byId.get(p.player_id);
-        if (player) loaded.push({ player, sellPrice: player.price });
+        // These are the picks of the latest played GW, so the lineup is last
+        // week's: a starting point the user edits. Triple captain (×3) is a
+        // one-off chip, so it loads as a normal captain.
+        if (player) {
+          const role: LineupRole = p.multiplier === 0 ? 'bench' : p.is_captain ? 'captain' : 'start';
+          loaded.push({ player, sellPrice: player.price, role });
+        }
       }
       if (loaded.length === 0) {
         setEntryError('Loaded team had no matching players.');
@@ -305,7 +342,7 @@ export function PlannerPage() {
       {picks.length > 0 && (
         <RankImpactPanel
           game={game}
-          squadIds={pickedIds}
+          multiplierById={multiplierById}
           basePlayers={data.players}
           baseTopN={data.meta.top_n_size}
           onSelect={setSelectedPlayer}
@@ -315,7 +352,15 @@ export function PlannerPage() {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Squad column */}
         <section>
-          <h2 className="text-sm font-semibold text-slate-300 mb-3">Your squad</h2>
+          <h2 className="text-sm font-semibold text-slate-300 mb-1">Your squad</h2>
+          <p className="text-[11px] text-slate-500 mb-3">
+            Set each player's role for the next deadline. Bench counts 0% and captain 200% in the EO side of rank impact.
+          </p>
+          {lineupWarning && picks.length > 0 && (
+            <p role="status" className="mb-3 rounded-md border border-amber-500/30 bg-amber-500/10 px-3 py-1.5 text-xs text-amber-300">
+              {lineupWarning}
+            </p>
+          )}
           {picks.length === 0 ? (
             <p className="text-sm text-slate-500 border border-dashed border-slate-700 rounded-lg px-4 py-8 text-center">
               Add players from the list to build your squad.
@@ -334,7 +379,7 @@ export function PlannerPage() {
                       </span>
                     </div>
                     <div className="flex flex-col gap-1.5">
-                      {group.map(({ player, sellPrice }) => {
+                      {group.map(({ player, sellPrice, role }) => {
                         const priceDelta = sellPrice - player.price;
                         return (
                           <div
@@ -344,8 +389,15 @@ export function PlannerPage() {
                             {/* Full decision info — status, form, ownership, EO,
                                 differential, set-piece duties, fixtures. */}
                             <PlayerCard player={player} teams={teamsData?.teams} currentGw={data?.meta.gw} onClick={setSelectedPlayer} />
-                            {/* Sell-price editor + remove */}
-                            <div className="flex items-center gap-2 border-t border-slate-700/50 px-3 py-1.5">
+                            {/* Lineup role + sell-price editor + remove */}
+                            <div className="flex flex-wrap items-center gap-2 border-t border-slate-700/50 px-3 py-1.5">
+                              <SegmentedControl
+                                label={`Lineup role for ${player.name}`}
+                                size="sm"
+                                value={role}
+                                onChange={r => setRole(player.id, r)}
+                                options={ROLE_OPTIONS}
+                              />
                               <span className="text-[10px] uppercase tracking-wide text-slate-500">Sell price</span>
                               <span className="text-slate-400 text-sm">£</span>
                               <input
@@ -444,4 +496,22 @@ export function PlannerPage() {
       <PlayerDrawer player={selectedPlayer} teams={teamsData?.teams} currentGw={data?.meta.gw} onClose={() => setSelectedPlayer(null)} />
     </>
   );
+}
+
+// A short warning when the planned lineup isn't one FPL would accept. Advisory
+// only: the planner is for trying things, and rank impact works either way.
+function lineupProblem(picks: Pick[]): string | null {
+  const xi = picks.filter(p => p.role !== 'bench');
+  const problems: string[] = [];
+  if (xi.length !== STARTERS) problems.push(`${xi.length} starters (needs ${STARTERS})`);
+  const counts: Record<Position, number> = { GK: 0, DEF: 0, MID: 0, FWD: 0 };
+  for (const p of xi) counts[p.player.position]++;
+  if (counts.GK > 1) problems.push(`${counts.GK} GKs starting (max 1)`);
+  if (xi.length === STARTERS) {
+    for (const pos of POSITION_ORDER) {
+      if (counts[pos] < XI_MIN[pos]) problems.push(`${counts[pos]} ${pos} starting (min ${XI_MIN[pos]})`);
+    }
+  }
+  if (!picks.some(p => p.role === 'captain')) problems.push('no captain');
+  return problems.length ? `Lineup: ${problems.join(' · ')}` : null;
 }
