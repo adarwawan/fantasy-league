@@ -8,7 +8,7 @@ export function ConcededStats({ totals }: { totals: ConcededTotals }) {
   const diffColor = diff > 0.3 ? 'text-rose-400' : diff < -0.3 ? 'text-emerald-400' : 'text-slate-400';
 
   return (
-    <div className="grid grid-cols-5 gap-3 tabular-nums">
+    <div className="grid grid-cols-3 gap-x-3 gap-y-4 sm:grid-cols-5 tabular-nums">
       <Stat label="Shots" value={totals.shots} />
       <Stat label="Goals" value={totals.goals} />
       <Stat label="xG" value={totals.xg.toFixed(2)} />
