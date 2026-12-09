@@ -278,6 +278,7 @@ export function PlannerPage() {
     <>
       <PageHeader
         title="Planner"
+        description={PLANNER_DESCRIPTION}
         actions={
           <div className="flex items-center gap-2">
             {ENTRY_LOADER_GAMES.includes(game) && (
@@ -379,7 +380,7 @@ export function PlannerPage() {
             ) : (
               <p className="rounded-lg border border-dashed border-line px-3 py-1.5 text-center text-xs text-slate-400">
                 {picks.length === 0
-                  ? `${PLANNER_DESCRIPTION} Tap an empty slot, or add from the list.`
+                  ? 'Tap an empty slot, or add from the list.'
                   : 'Tap a player to set captain, bench, sell price or remove.'}
               </p>
             )}
@@ -403,6 +404,8 @@ export function PlannerPage() {
                 multiplierById={multiplierById}
                 basePlayers={data.players}
                 baseTopN={data.meta.top_n_size}
+                teams={teamsData?.teams}
+                currentGw={data.meta.gw}
                 onSelect={setSelectedPlayer}
               />
             </div>
