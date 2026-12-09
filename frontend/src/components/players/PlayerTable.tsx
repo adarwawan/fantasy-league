@@ -1,6 +1,5 @@
 import {
   createColumnHelper,
-  flexRender,
   getCoreRowModel,
   getSortedRowModel,
   useReactTable,
@@ -14,6 +13,11 @@ import type { Team } from '../../types/team';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { PlayerRow } from './PlayerRow';
 import { PlayerCard } from './PlayerCard';
+import { HeaderCell, TABLE_FRAME, TABLE_HEAD, TABLE_FOOT } from '../ui/DataTable';
+import { controlClass } from '../ui/controlStyles';
+
+// Numeric columns right-align so their headers sit over the figures.
+const RIGHT_ALIGNED = new Set(['price', 'form', 'differential']);
 
 const ch = createColumnHelper<Player>();
 
@@ -98,7 +102,7 @@ export function PlayerTable({ players, topNSize, teams, currentGw, onPlayerClick
       {total > DEFAULT_LIMIT && (
         <button
           onClick={() => setExpanded(e => !e)}
-          className="text-indigo-400 hover:text-indigo-300 hover:underline"
+          className="rounded text-indigo-300 underline-offset-2 hov:text-white hov:underline focus:outline-none foc:outline foc:outline-2 foc:outline-offset-2 foc:outline-accent-ring"
         >
           {capped ? `Show all ${total.toLocaleString()}` : `Show top ${DEFAULT_LIMIT}`}
         </button>
@@ -151,7 +155,7 @@ function MobileSortBar({
         id="mobile-sort"
         value={current.id}
         onChange={e => changeField(e.target.value)}
-        className="flex-1 rounded-md border border-slate-600 bg-slate-700/50 px-2 py-1.5 text-sm text-slate-100 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+        className={`flex-1 ${controlClass()}`}
       >
         {SORT_OPTIONS.map(o => (
           <option key={o.id} value={o.id}>{o.label}</option>
@@ -161,7 +165,7 @@ function MobileSortBar({
         type="button"
         onClick={toggleDir}
         aria-label={current.desc ? 'Sorted descending, tap for ascending' : 'Sorted ascending, tap for descending'}
-        className="rounded-md border border-slate-600 bg-slate-700/50 px-3 py-1.5 text-sm text-slate-200 tabular-nums hover:bg-slate-600 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+        className={`w-11 tabular-nums ${controlClass()} hov:bg-surface-raised`}
       >
         {current.desc ? '↓' : '↑'}
       </button>
@@ -195,25 +199,14 @@ function VirtualTable({ table, rows, teams, currentGw, onPlayerClick, footer }: 
     : 0;
 
   return (
-    <div ref={scrollRef} className="overflow-x-auto rounded-lg border border-slate-700/50 bg-slate-800/50">
+    <div ref={scrollRef} className={TABLE_FRAME}>
       <table className="min-w-full text-left">
-        <thead className="bg-slate-700/40 border-b border-slate-700/50">
+        <thead className={TABLE_HEAD}>
           {table.getHeaderGroups().map(hg => (
             <tr key={hg.id}>
-              {hg.headers.map(header => {
-                const canSort = header.column.getCanSort();
-                const sorted  = header.column.getIsSorted();
-                return (
-                  <th
-                    key={header.id}
-                    className={`px-3 py-2 text-xs font-semibold text-slate-400 select-none ${canSort ? 'cursor-pointer hover:text-slate-200' : ''}`}
-                    onClick={canSort ? header.column.getToggleSortingHandler() : undefined}
-                  >
-                    {flexRender(header.column.columnDef.header, header.getContext())}
-                    {sorted === 'asc' ? ' ↑' : sorted === 'desc' ? ' ↓' : ''}
-                  </th>
-                );
-              })}
+              {hg.headers.map(header => (
+                <HeaderCell key={header.id} header={header} align={RIGHT_ALIGNED.has(header.column.id) ? 'right' : 'left'} />
+              ))}
             </tr>
           ))}
         </thead>
@@ -236,7 +229,7 @@ function VirtualTable({ table, rows, teams, currentGw, onPlayerClick, footer }: 
           {paddingBottom > 0 && <tr aria-hidden="true"><td style={{ height: paddingBottom }} /></tr>}
         </tbody>
       </table>
-      <div className="px-4 py-2 text-xs text-slate-500 border-t border-slate-700/50">{footer}</div>
+      <div className={TABLE_FOOT}>{footer}</div>
     </div>
   );
 }
@@ -285,7 +278,7 @@ function VirtualCards({
           );
         })}
       </div>
-      <div className="text-xs text-slate-500 text-center pt-1">{footer}</div>
+      <div className="pt-1 text-center text-xs text-slate-400">{footer}</div>
     </div>
   );
 }

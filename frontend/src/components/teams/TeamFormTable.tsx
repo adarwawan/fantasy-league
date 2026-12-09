@@ -19,6 +19,8 @@ import { FixtureChip, type FocusMode } from '../players/FixtureChip';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { MinutesChip } from '../common/MinutesChip';
 import { FormBadge } from '../common/FormBadge';
+import { HeaderCell, TABLE_FRAME, TABLE_HEAD, TABLE_ROW, TABLE_FOOT } from '../ui/DataTable';
+import { controlClass } from '../ui/controlStyles';
 import { Chevron } from '../ui/Chevron';
 
 const ch = createColumnHelper<Team>();
@@ -158,25 +160,14 @@ export function TeamFormTable({ teams, players, focusMode, window, currentGw, on
       )}
 
       {isDesktop && (
-      <div className="overflow-x-auto rounded-lg border border-slate-700/50 bg-slate-800/50">
+      <div className={TABLE_FRAME}>
         <table className="min-w-full text-left">
-          <thead className="bg-slate-700/40 border-b border-slate-700/50">
+          <thead className={TABLE_HEAD}>
             {table.getHeaderGroups().map(hg => (
               <tr key={hg.id}>
-                {hg.headers.map(header => {
-                  const canSort = header.column.getCanSort();
-                  const sorted  = header.column.getIsSorted();
-                  return (
-                    <th
-                      key={header.id}
-                      className={`px-3 py-2 text-xs font-semibold text-slate-400 select-none ${canSort ? 'cursor-pointer hover:text-slate-200' : ''}`}
-                      onClick={canSort ? header.column.getToggleSortingHandler() : undefined}
-                    >
-                      {flexRender(header.column.columnDef.header, header.getContext())}
-                      {sorted === 'asc' ? ' ↑' : sorted === 'desc' ? ' ↓' : ''}
-                    </th>
-                  );
-                })}
+                {hg.headers.map(header => (
+                  <HeaderCell key={header.id} header={header} />
+                ))}
               </tr>
             ))}
           </thead>
@@ -188,14 +179,14 @@ export function TeamFormTable({ teams, players, focusMode, window, currentGw, on
 
               return (
                 <React.Fragment key={row.id}>
-                  <tr className="border-b border-slate-700/50 hover:bg-slate-700/30 transition-colors">
+                  <tr className={TABLE_ROW}>
                     {row.getVisibleCells().map(cell => {
                       if (cell.column.id === 'expand') {
                         return (
                           <td key={cell.id} className="px-3 py-2 w-8">
                             <button
                               onClick={() => toggle(team.id)}
-                              className="text-slate-500 hover:text-slate-200 text-sm leading-none"
+                              className="rounded p-1 text-slate-400 hov:text-white focus:outline-none foc:outline foc:outline-2 foc:outline-accent-ring"
                               aria-label={isExpanded ? 'Collapse' : 'Expand'}
                             >
                               <Chevron open={isExpanded} />
@@ -308,7 +299,7 @@ export function TeamFormTable({ teams, players, focusMode, window, currentGw, on
             })}
           </tbody>
         </table>
-        <div className="px-4 py-2 text-xs text-slate-500 border-t border-slate-700/50">
+        <div className={TABLE_FOOT}>
           {teams.length} teams
         </div>
       </div>
@@ -336,7 +327,7 @@ function MobileTeamSortBar({
         id="team-sort"
         value={current.id}
         onChange={e => setSorting([{ id: e.target.value, desc: e.target.value !== 'name' }])}
-        className="flex-1 rounded-md border border-slate-600 bg-slate-700/50 px-2 py-1.5 text-sm text-slate-100 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+        className={`flex-1 ${controlClass()}`}
       >
         {options.map(o => (
           <option key={o.id} value={o.id}>{o.label}</option>
