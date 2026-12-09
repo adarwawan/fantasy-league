@@ -1,9 +1,9 @@
 import { findTeamMeta, readableText } from '../setpiece/teamMeta';
 
 const SIZE = {
-  xs: 'h-[1.375rem] min-w-[2.25rem] px-1.5 rounded text-xs', // dense table rows / card meta
-  sm: 'h-7 min-w-[2.5rem] px-1.5 rounded-md text-xs',
-  md: 'h-8 min-w-[2.5rem] px-1.5 rounded-lg text-xs',
+  xs: 'h-5 min-w-[2.25rem] px-1.5 rounded text-xs', // dense table rows / card meta
+  sm: 'h-6 min-w-[2.5rem] px-1.5 rounded text-xs',
+  md: 'h-8 min-w-[2.5rem] px-2 rounded-md text-xs',
   lg: 'h-11 w-11 rounded-xl text-sm',
 } as const;
 
@@ -28,7 +28,7 @@ export function TeamBadge({ name, code, size = 'md' }: Props) {
   return (
     <span
       title={name ?? code}
-      className={`inline-flex shrink-0 items-center justify-center font-bold leading-none ${SIZE[size]}`}
+      className={`inline-flex shrink-0 items-center justify-center font-medium leading-none ${SIZE[size]}`}
       style={{ backgroundColor: color, color: readableText(color) }}
     >
       {label}

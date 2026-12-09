@@ -1,4 +1,5 @@
 import { teamNameByCode } from '../setpiece/teamMeta';
+import { Chip, type ChipTone } from '../ui/Chip';
 import { TeamBadge } from '../ui/TeamBadge';
 import { Card } from '../ui/Card';
 import { InlineEmpty } from '../ui/EmptyState';
@@ -13,17 +14,14 @@ interface Props {
  * pill (same idiom as the points chips on the stat cards) holding a star
  * glyph and the rank at full text size, so the digit stays legible.
  */
-function StarBadge({ rank, component, colorClasses }: { rank: number; component: string; colorClasses: string }) {
+function StarBadge({ rank, component, tone }: { rank: number; component: string; tone: ChipTone }) {
   return (
-    <span
-      title={`#${rank} ${component} in team`}
-      className={`flex shrink-0 items-center gap-0.5 rounded px-1 py-px text-xs font-bold tabular-nums ${colorClasses}`}
-    >
+    <Chip tone={tone} className="gap-0.5" title={`#${rank} ${component} in team`}>
       <svg viewBox="0 0 24 24" className="h-2.5 w-2.5" fill="currentColor" aria-hidden>
         <path d="M12 1.5l3.1 6.53 7.15.92-5.25 4.98 1.35 7.07L12 17.6 5.65 21l1.35-7.07-5.25-4.98 7.15-.92z" />
       </svg>
       {rank}
-    </span>
+    </Chip>
   );
 }
 
@@ -32,13 +30,13 @@ function PlayerBadges({ p }: { p: TeamICTPlayer }) {
   return (
     <span className="flex shrink-0 items-center gap-1">
       {p.influence_rank && (
-        <StarBadge rank={p.influence_rank} component="influence" colorClasses="text-emerald-300 bg-emerald-400/10" />
+        <StarBadge rank={p.influence_rank} component="influence" tone="good" />
       )}
       {p.creativity_rank && (
-        <StarBadge rank={p.creativity_rank} component="creativity" colorClasses="text-sky-300 bg-sky-400/10" />
+        <StarBadge rank={p.creativity_rank} component="creativity" tone="info" />
       )}
       {p.threat_rank && (
-        <StarBadge rank={p.threat_rank} component="threat" colorClasses="text-rose-300 bg-rose-400/10" />
+        <StarBadge rank={p.threat_rank} component="threat" tone="bad" />
       )}
     </span>
   );

@@ -17,8 +17,10 @@ export default {
           ring:    '#6366f1', // focus ring
         },
         // Status colours: the emerald-400 and red-400 the app already used for good and bad.
-        ok:  '#34d399',
-        bad: '#f87171',
+        ok:   '#34d399',
+        bad:  '#f87171',
+        warn: '#fbbf24', // amber-400: needs a decision (rotation, doubt)
+        info: '#38bdf8', // sky-400: a measured reading
         pos: {
           gk:  '#34d399', // emerald-400
           def: '#60a5fa', // blue-400

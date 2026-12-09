@@ -2,7 +2,7 @@ import { TeamBadge } from '../ui/TeamBadge';
 import { useEffect } from 'react';
 import type { GWMinutes, GWPoints, Player } from '../../types/player';
 import type { Team } from '../../types/team';
-import { minutesSecurity } from '../../utils/minutes';
+import { MinutesChip } from '../common/MinutesChip';
 import { PositionBadge } from '../common/PositionBadge';
 import { DUTY_META, SetPieceBadge, setPieceDuties } from '../common/SetPieceBadge';
 import { FixtureChip } from './FixtureChip';
@@ -148,14 +148,8 @@ export function PlayerDrawer({ player, teams, currentGw, onClose }: Props) {
                     <TeamBadge name={player.team.name} code={player.team.short_name} size="xs" />
                     <p className="text-xs text-slate-400">{player.team.name}</p>
                     {(() => {
-                      const ms = minutesSecurity(player);
                       return (
-                        <span
-                          className={`inline-flex items-center rounded px-1.5 py-0.5 text-xs font-normal ${ms.bg} ${ms.text}`}
-                          title={ms.title}
-                        >
-                          {ms.label}
-                        </span>
+                        <MinutesChip player={player} />
                       );
                     })()}
                   </div>

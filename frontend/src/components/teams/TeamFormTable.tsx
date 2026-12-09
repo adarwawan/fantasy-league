@@ -17,7 +17,8 @@ import type { Player } from '../../types/player';
 import { PositionBadge } from '../common/PositionBadge';
 import { FixtureChip, type FocusMode } from '../players/FixtureChip';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
-import { minutesSecurity } from '../../utils/minutes';
+import { MinutesChip } from '../common/MinutesChip';
+import { FormBadge } from '../common/FormBadge';
 import { Chevron } from '../ui/Chevron';
 
 const ch = createColumnHelper<Team>();
@@ -50,21 +51,6 @@ interface Props {
 
 function toFixture(tf: Team['fixtures'][number]) {
   return tf as { gw: number; opp: string; ha: 'H' | 'A'; difficulty: 1 | 2 | 3 | 4 | 5; kickoff: string; xg: number | null; cs_pct: number | null };
-}
-
-function FormBadge({ value, invert = false }: { value: number; invert?: boolean }) {
-  const good = invert ? value < 1.0 : value >= 2.5;
-  const mid  = invert ? value < 1.8 : value >= 1.5;
-  let color: string;
-  let label: string;
-  if (good)      { color = 'bg-emerald-400/20 text-emerald-400 ring-emerald-400/30'; label = '▲'; }
-  else if (mid)  { color = 'bg-amber-400/20 text-amber-400 ring-amber-400/30';       label = '●'; }
-  else           { color = 'bg-red-400/20 text-red-400 ring-red-400/30';              label = '▼'; }
-  return (
-    <span className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-xs font-semibold ring-1 tabular-nums ${color}`}>
-      {label} {value.toFixed(1)}
-    </span>
-  );
 }
 
 const posOrder: Record<string, number> = { GK: 0, DEF: 1, MID: 2, FWD: 3 };
@@ -296,7 +282,6 @@ export function TeamFormTable({ teams, players, focusMode, window, currentGw, on
                             </thead>
                             <tbody>
                               {teamPlayers.map(p => {
-                                const ms = minutesSecurity(p);
                                 return (
                                 <tr key={p.id} className="text-slate-300">
                                   <td className="pr-4 py-0.5">{p.name}</td>
@@ -306,9 +291,7 @@ export function TeamFormTable({ teams, players, focusMode, window, currentGw, on
                                   <td className="pr-4 py-0.5 text-right tabular-nums">£{p.price.toFixed(1)}m</td>
                                   <td className="pr-4 py-0.5 text-right tabular-nums">{p.form.toFixed(1)}</td>
                                   <td className="pr-4 py-0.5">
-                                    <span className={`inline-flex items-center rounded px-1.5 py-0.5 text-xs font-normal ${ms.bg} ${ms.text}`} title={ms.title}>
-                                      {ms.label}
-                                    </span>
+                                    <MinutesChip player={p} />
                                   </td>
                                   <td className="py-0.5 text-right tabular-nums">{p.global_ownership.toFixed(1)}%</td>
                                 </tr>
@@ -458,15 +441,12 @@ function MobileTeamCards({
                   ) : (
                     <ul className="divide-y divide-slate-700/40">
                       {teamPlayers.map(p => {
-                        const ms = minutesSecurity(p);
                         return (
                           <li key={p.id} className="py-1.5 text-xs">
                             <div className="flex items-center gap-2">
                               <PositionBadge position={p.position} />
                               <span className="text-slate-200 truncate flex-1">{p.name}</span>
-                              <span className={`inline-flex items-center rounded px-1.5 py-0.5 text-xs font-normal whitespace-nowrap ${ms.bg} ${ms.text}`} title={ms.title}>
-                                {ms.label}
-                              </span>
+                              <MinutesChip player={p} />
                             </div>
                             <div className="mt-0.5 flex items-center justify-end gap-3 tabular-nums text-slate-400">
                               <span>£{p.price.toFixed(1)}m</span>
