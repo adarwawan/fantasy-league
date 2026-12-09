@@ -55,9 +55,11 @@ interface FixtureChipProps {
   currentGw?:   number;
   /** Compact single-line variant: difficulty shown as a left accent, no xG/CS. */
   compact?:     boolean;
+  /** Fixed two-line, full-width chip (opponent, then xG and CS%) so a row of them is one height. The planner pitch shows the next fixture only, so no GW label. */
+  dense?:       boolean;
 }
 
-export function FixtureChip({ fixture, xg, csPct, focusMode = 'overall', oppOvrForm, currentGw, compact }: FixtureChipProps) {
+export function FixtureChip({ fixture, xg, csPct, focusMode = 'overall', oppOvrForm, currentGw, compact, dense }: FixtureChipProps) {
   const resolvedXG    = xg   ?? null;
   const resolvedCSPct = csPct ?? null;
 
@@ -87,6 +89,19 @@ export function FixtureChip({ fixture, xg, csPct, focusMode = 'overall', oppOvrF
       >
         <span className="font-bold">{fixture.opp} {fixture.ha}</span>
         <span className="ml-1 opacity-70">GW{fixture.gw}</span>
+      </span>
+    );
+  }
+  if (dense) {
+    return (
+      <span
+        className={`flex w-full flex-col items-center rounded px-0.5 py-0.5 leading-tight ${colours.bg} ${colours.text}`}
+        title={`GW${fixture.gw} · ${fixture.opp} ${fixture.ha === 'H' ? 'Home' : 'Away'}${hasOdds ? ` · xG ${resolvedXG!.toFixed(2)} · CS ${resolvedCSPct!.toFixed(0)}%` : ''}`}
+      >
+        <span className="text-xs font-bold">{fixture.opp} {fixture.ha}</span>
+        <span className="text-[10px] font-semibold tabular-nums">
+          {hasOdds ? `${resolvedXG!.toFixed(1)}xG ${resolvedCSPct!.toFixed(0)}%` : '—'}
+        </span>
       </span>
     );
   }

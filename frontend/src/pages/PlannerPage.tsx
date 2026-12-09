@@ -7,12 +7,11 @@ import { ApiError } from '../api/client';
 import type { Player } from '../types/player';
 import { PlayerCard } from '../components/players/PlayerCard';
 import { PlayerDrawer } from '../components/players/PlayerDrawer';
-import { PositionBadge } from '../components/common/PositionBadge';
 import { QueryBoundary } from '../components/ui/QueryBoundary';
 import { TableSkeleton } from '../components/ui/Skeletons';
 import { Button } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
-import { CONTROL_CLASS, controlClass } from '../components/ui/controlStyles';
+import { CONTROL_CLASS } from '../components/ui/controlStyles';
 import { FilterBar } from '../components/ui/FilterBar';
 import { Field } from '../components/ui/Field';
 import { SearchInput } from '../components/ui/SearchInput';
@@ -20,6 +19,8 @@ import { PositionFilter } from '../components/ui/PositionFilter';
 import { PriceRange } from '../components/ui/PriceRange';
 import { InlineEmpty } from '../components/ui/EmptyState';
 import { PageHeader } from '../components/layout/PageHeader';
+import { Pitch } from '../components/planner/Pitch';
+import { PlayerEditor } from '../components/planner/PlayerEditor';
 import { RankImpactPanel } from '../components/planner/RankImpactPanel';
 import { SegmentedControl } from '../components/ui/SegmentedControl';
 import { ROLE_MULTIPLIER, type LineupRole } from '../utils/rankImpact';
@@ -83,6 +84,9 @@ export function PlannerPage() {
   const [entryId, setEntryId] = useState('');
   const [loadingEntry, setLoadingEntry] = useState(false);
   const [entryError, setEntryError] = useState<string | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [panel, setPanel] = useState<'add' | 'impact'>('add');
+  const [showLoad, setShowLoad] = useState(false);
 
   usePageTitle('Planner');
 
@@ -262,22 +266,33 @@ export function PlannerPage() {
 
   const squadFull = picks.length >= 15;
   const bankColor = bank < 0 ? 'text-bad' : 'text-ok';
+  const selectedPick = picks.find(p => p.player.id === selectedId) ?? null;
+
+  // Pressing an empty pitch slot is "I want a player here": aim the list at it.
+  const pickSlot = (pos: Position | null) => {
+    setPosFilter(pos);
+    setPanel('add');
+  };
 
   return (
     <>
       <PageHeader
         title="Planner"
-        description={PLANNER_DESCRIPTION}
         actions={
-          picks.length > 0 ? (
-            <Button variant="secondary" onClick={clearSquad}>Clear squad</Button>
-          ) : undefined
+          <div className="flex items-center gap-2">
+            {ENTRY_LOADER_GAMES.includes(game) && (
+              <Button variant="secondary" onClick={() => setShowLoad(v => !v)} aria-expanded={showLoad}>
+                Load team
+              </Button>
+            )}
+            {picks.length > 0 && <Button variant="secondary" onClick={clearSquad}>Clear squad</Button>}
+          </div>
         }
       />
 
       {/* Load an existing team from an FPL manager ID (FPL only) */}
-      {ENTRY_LOADER_GAMES.includes(game) && (
-        <Card variant="nested" className="mb-4 px-4 py-3">
+      {ENTRY_LOADER_GAMES.includes(game) && showLoad && (
+        <Card variant="nested" className="mb-3 px-4 py-3">
           <div className="flex flex-wrap items-end gap-2">
             <Field label={`Load from ${game.toUpperCase()} ID`} htmlFor="fpl-entry">
               <input
@@ -297,200 +312,157 @@ export function PlannerPage() {
             {entryError && <span role="alert" className="text-xs text-bad">{entryError}</span>}
           </div>
           <p className="mt-1.5 text-xs text-slate-400">
-            Loads your latest squad, team value and bank. Sell prices default to list price. Adjust any that differ below.
+            Loads your latest squad, team value and bank. Sell prices default to list price. Adjust any that differ from the player panel.
           </p>
         </Card>
       )}
 
-      {/* Budget summary */}
-      <div className="mb-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
-        <Card variant="nested" className="px-4 py-3">
-          <label htmlFor="team-value" className="mb-1 block text-xs text-slate-400">
-            Team value (£m)
-          </label>
-          <input
-            id="team-value"
-            type="number"
-            step={0.1}
-            min={0}
-            value={teamValue}
-            onChange={e => setTeamValue(parseFloat(e.target.value) || 0)}
-            className={`${controlClass()} w-28 text-base font-semibold tabular-nums`}
-          />
-        </Card>
-        <Card variant="nested" className="px-4 py-3">
-          <p className="mb-1 text-xs text-slate-400">Squad cost</p>
-          <p className="text-lg font-semibold text-slate-100 tabular-nums">£{squadCost.toFixed(1)}m</p>
-        </Card>
-        <Card variant="nested" className="px-4 py-3">
-          <p className="mb-1 text-xs text-slate-400">In the bank</p>
-          <p className={`text-lg font-semibold tabular-nums ${bankColor}`}>£{bank.toFixed(1)}m</p>
-        </Card>
-        <Card variant="nested" className="px-4 py-3">
-          <p className="mb-1 text-xs text-slate-400">Squad</p>
-          <p className="text-lg font-semibold text-slate-100 tabular-nums">{picks.length}/15</p>
-          <p className="text-xs text-slate-400 tabular-nums mt-0.5">
-            {POSITION_ORDER.map(pos => `${pos} ${posCounts[pos]}/${SQUAD_QUOTA[pos]}`).join(', ')}
-          </p>
-        </Card>
-      </div>
+      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
+        {/* Lineup: budget strip, pitch, bench, and the editor for the selected player */}
+        <section aria-label="Your squad" className="min-w-0">
+          <div className="mb-2 grid grid-cols-4 gap-1.5 sm:gap-2">
+            <Card variant="nested" className="px-2.5 py-1.5">
+              <label htmlFor="team-value" className="block text-xs text-slate-400">Value £m</label>
+              <input
+                id="team-value"
+                type="number"
+                step={0.1}
+                min={0}
+                value={teamValue}
+                onChange={e => setTeamValue(parseFloat(e.target.value) || 0)}
+                className="w-full rounded border border-transparent bg-transparent text-base font-semibold tabular-nums text-slate-100 hov:border-line focus:outline-none foc:outline foc:outline-2 foc:outline-accent-ring"
+              />
+            </Card>
+            <Card variant="nested" className="px-2.5 py-1.5">
+              <p className="text-xs text-slate-400">Cost</p>
+              <p className="text-base font-semibold text-slate-100 tabular-nums">£{squadCost.toFixed(1)}m</p>
+            </Card>
+            <Card variant="nested" className="px-2.5 py-1.5">
+              <p className="text-xs text-slate-400">Bank</p>
+              <p className={`text-base font-semibold tabular-nums ${bankColor}`}>£{bank.toFixed(1)}m</p>
+            </Card>
+            <Card variant="nested" className="px-2.5 py-1.5" title={POSITION_ORDER.map(pos => `${pos} ${posCounts[pos]}/${SQUAD_QUOTA[pos]}`).join(', ')}>
+              <p className="text-xs text-slate-400">Squad</p>
+              <p className="text-base font-semibold text-slate-100 tabular-nums">{picks.length}/15</p>
+            </Card>
+          </div>
 
-      {picks.length > 0 && (
-        <RankImpactPanel
-          game={game}
-          multiplierById={multiplierById}
-          basePlayers={data.players}
-          baseTopN={data.meta.top_n_size}
-          onSelect={setSelectedPlayer}
-        />
-      )}
-
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Squad column */}
-        <section>
-          <h2 className="text-sm font-semibold text-slate-200 mb-1">Your squad</h2>
-          <p className="text-xs text-slate-400 mb-3">
-            Set each player’s role for the next deadline. Bench counts 0% and captain 200% in the EO side of rank impact.
-          </p>
           {lineupWarning && picks.length > 0 && (
-            <p role="status" className="mb-3 rounded-md border border-warn/30 bg-warn/10 px-3 py-1.5 text-xs text-warn">
+            <p role="status" className="mb-2 rounded-md border border-warn/30 bg-warn/10 px-3 py-1.5 text-xs text-warn">
               {lineupWarning}
             </p>
           )}
-          {picks.length === 0 ? (
-            <p className="rounded-lg border border-dashed border-line px-4 py-8 text-center text-sm text-slate-400">
-              Add players from the list to build your squad.
-            </p>
-          ) : (
-            <div className="flex flex-col gap-4">
-              {POSITION_ORDER.map(pos => {
-                const group = picks.filter(p => p.player.position === pos);
-                if (group.length === 0) return null;
-                return (
-                  <div key={pos}>
-                    <div className="flex items-center gap-2 mb-1.5">
-                      <PositionBadge position={pos} />
-                      <span className="text-xs text-slate-400 tabular-nums">
-                        {group.length}/{SQUAD_QUOTA[pos]}
-                      </span>
-                    </div>
-                    <div className="flex flex-col gap-1.5">
-                      {group.map(({ player, sellPrice, role }) => {
-                        const priceDelta = sellPrice - player.price;
-                        return (
-                          <div
-                            key={player.id}
-                            className="rounded-lg border border-line bg-surface"
-                          >
-                            {/* Full decision info — status, form, ownership, EO,
-                                differential, set-piece duties, fixtures. */}
-                            <PlayerCard embedded player={player} teams={teamsData?.teams} currentGw={data?.meta.gw} onClick={setSelectedPlayer} />
-                            {/* Lineup role + sell-price editor + remove */}
-                            <div className="flex flex-wrap items-center gap-2 border-t border-line px-3 py-2">
-                              <SegmentedControl
-                                label={`Lineup role for ${player.name}`}
-                                size="sm"
-                                value={role}
-                                onChange={r => setRole(player.id, r)}
-                                options={ROLE_OPTIONS}
-                              />
-                              <span className="text-xs text-slate-400">Sell price</span>
-                              <span className="text-slate-400 text-sm">£</span>
-                              <input
-                                type="number"
-                                step={0.1}
-                                min={0}
-                                value={sellPrice}
-                                onChange={e => updateSellPrice(player.id, parseFloat(e.target.value) || 0)}
-                                aria-label={`Sell price for ${player.name}`}
-                                className={`${controlClass()} w-20 text-center tabular-nums`}
-                              />
-                              <span className="text-xs text-slate-400 tabular-nums">
-                                list £{player.price.toFixed(1)}m
-                                {priceDelta !== 0 && (
-                                  <span className={priceDelta > 0 ? 'text-emerald-400' : 'text-red-400'}>
-                                    {' '}({priceDelta > 0 ? '+' : ''}{priceDelta.toFixed(1)})
-                                  </span>
-                                )}
-                              </span>
-                              <button
-                                type="button"
-                                onClick={() => removePlayer(player.id)}
-                                aria-label={`Remove ${player.name}`}
-                                className="ml-auto inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-slate-400 transition-colors hov:bg-bad/10 hov:text-bad act:bg-bad/20 focus:outline-none foc:outline foc:outline-2 foc:outline-accent-ring"
-                              >
-                                <svg viewBox="0 0 12 12" className="h-3 w-3" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true">
-                                  <path d="M2 2l8 8M10 2l-8 8" />
-                                </svg>
-                              </button>
-                            </div>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
+
+          <Pitch
+            picks={picks}
+            teams={teamsData?.teams}
+            currentGw={data.meta.gw}
+            selectedId={selectedPick?.player.id ?? null}
+            onSelect={id => setSelectedId(cur => (cur === id ? null : id))}
+            onEmptySlot={pickSlot}
+          />
+
         </section>
 
-        {/* Add players column */}
-        <section>
-          <h2 className="text-sm font-semibold text-slate-200 mb-3">Add players</h2>
-          <FilterBar summary={`${available.length}${available.length === 50 ? '+' : ''} shown`}>
-            <Field label="Search player or team" htmlFor="planner-search">
-              <SearchInput
-                id="planner-search"
-                value={search}
-                onChange={setSearch}
-                placeholder="e.g. Salah"
-                label="Search players to add"
+        {/* Right panel: the selected player's editor, then one view at a time so the page never stacks the list under the analysis. The editor lives here, not under the pitch, so the pitch column fits one screen. */}
+        <section aria-label="Players and rank impact" className="min-w-0">
+          <div className="mb-3">
+            {selectedPick ? (
+              <PlayerEditor
+                pick={selectedPick}
+                roles={ROLE_OPTIONS}
+                onRole={r => setRole(selectedPick.player.id, r)}
+                onSellPrice={v => updateSellPrice(selectedPick.player.id, v)}
+                onRemove={() => { removePlayer(selectedPick.player.id); setSelectedId(null); }}
+                onDetails={() => setSelectedPlayer(selectedPick.player)}
               />
-            </Field>
-            <Field label="Position">
-              <PositionFilter value={posFilter} onChange={p => setPosFilter(p ?? null)} size="sm" />
-            </Field>
-            <Field label="Price (£m)">
-              <PriceRange
-                min={minPrice}
-                max={maxPrice}
-                onMinChange={setMinPrice}
-                onMaxChange={setMaxPrice}
-                step={0.1}
-                minBound={0}
-                placeholders={{ min: 'min', max: 'max' }}
-              />
-            </Field>
-          </FilterBar>
-
-          <div className="flex flex-col gap-1.5 max-h-[70vh] overflow-y-auto pr-1">
-            {available.length === 0 ? (
-              <InlineEmpty>No players match your filters.</InlineEmpty>
             ) : (
-              available.map(player => {
-                const blockReason = canAdd(player);
-                return (
-                  <div key={player.id} className="flex items-center gap-2">
-                    <div className="flex-1 min-w-0">
-                      <PlayerCard player={player} teams={teamsData?.teams} currentGw={data?.meta.gw} onClick={setSelectedPlayer} />
-                    </div>
-                    <Button
-                      onClick={() => addPlayer(player)}
-                      disabled={!!blockReason || squadFull}
-                      title={blockReason ?? undefined}
-                      aria-label={`Add ${player.name}`}
-                      className="w-9 shrink-0 px-0"
-                    >
-                      <svg viewBox="0 0 12 12" className="h-3 w-3" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true">
-                        <path d="M6 1.5v9M1.5 6h9" />
-                      </svg>
-                    </Button>
-                  </div>
-                );
-              })
+              <p className="rounded-lg border border-dashed border-line px-3 py-1.5 text-center text-xs text-slate-400">
+                {picks.length === 0
+                  ? `${PLANNER_DESCRIPTION} Tap an empty slot, or add from the list.`
+                  : 'Tap a player to set captain, bench, sell price or remove.'}
+              </p>
             )}
           </div>
+          <div className="mb-3">
+            <SegmentedControl
+              label="Planner panel"
+              value={panel}
+              onChange={setPanel}
+              options={[
+                { value: 'add', label: 'Add players' },
+                { value: 'impact', label: 'Rank impact', disabled: picks.length === 0, title: picks.length === 0 ? 'Pick some players first' : undefined },
+              ]}
+            />
+          </div>
+
+          {panel === 'impact' && picks.length > 0 ? (
+            <div className="max-h-[75vh] overflow-y-auto pr-1">
+              <RankImpactPanel
+                game={game}
+                multiplierById={multiplierById}
+                basePlayers={data.players}
+                baseTopN={data.meta.top_n_size}
+                onSelect={setSelectedPlayer}
+              />
+            </div>
+          ) : (
+            <>
+              <FilterBar summary={`${available.length}${available.length === 50 ? '+' : ''} shown`}>
+                <Field label="Search player or team" htmlFor="planner-search">
+                  <SearchInput
+                    id="planner-search"
+                    value={search}
+                    onChange={setSearch}
+                    placeholder="e.g. Salah"
+                    label="Search players to add"
+                  />
+                </Field>
+                <Field label="Position">
+                  <PositionFilter value={posFilter} onChange={p => setPosFilter(p ?? null)} size="sm" />
+                </Field>
+                <Field label="Price (£m)">
+                  <PriceRange
+                    min={minPrice}
+                    max={maxPrice}
+                    onMinChange={setMinPrice}
+                    onMaxChange={setMaxPrice}
+                    step={0.1}
+                    minBound={0}
+                    placeholders={{ min: 'min', max: 'max' }}
+                  />
+                </Field>
+              </FilterBar>
+
+              <div className="flex max-h-[60vh] flex-col gap-1.5 overflow-y-auto pr-1">
+                {available.length === 0 ? (
+                  <InlineEmpty>No players match your filters.</InlineEmpty>
+                ) : (
+                  available.map(player => {
+                    const blockReason = canAdd(player);
+                    return (
+                      <div key={player.id} className="flex items-center gap-2">
+                        <div className="min-w-0 flex-1">
+                          <PlayerCard player={player} teams={teamsData?.teams} currentGw={data?.meta.gw} onClick={setSelectedPlayer} />
+                        </div>
+                        <Button
+                          onClick={() => addPlayer(player)}
+                          disabled={!!blockReason || squadFull}
+                          title={blockReason ?? undefined}
+                          aria-label={`Add ${player.name}`}
+                          className="w-9 shrink-0 px-0"
+                        >
+                          <svg viewBox="0 0 12 12" className="h-4 w-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" aria-hidden="true">
+                            <path d="M6 1.5v9M1.5 6h9" />
+                          </svg>
+                        </Button>
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+            </>
+          )}
         </section>
       </div>
 
