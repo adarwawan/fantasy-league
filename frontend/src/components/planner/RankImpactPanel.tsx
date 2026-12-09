@@ -1,6 +1,8 @@
 import { useMemo, useState } from 'react';
 import { usePlayers } from '../../hooks/usePlayers';
 import type { Player } from '../../types/player';
+import type { Team } from '../../types/team';
+import { FixtureChip } from '../players/FixtureChip';
 import { TeamBadge } from '../ui/TeamBadge';
 import { PositionBadge } from '../common/PositionBadge';
 import { SegmentedControl } from '../ui/SegmentedControl';
@@ -28,10 +30,13 @@ interface Props {
   /** Players already loaded by the planner (largest tier); reused when that tier is selected. */
   basePlayers: Player[];
   baseTopN:    number;
+  /** Opponent form and current GW feed the next-fixture difficulty label. */
+  teams?:      Team[];
+  currentGw?:  number;
   onSelect:  (p: Player) => void;
 }
 
-export function RankImpactPanel({ game, multiplierById, basePlayers, baseTopN, onSelect }: Props) {
+export function RankImpactPanel({ game, multiplierById, basePlayers, baseTopN, teams, currentGw, onSelect }: Props) {
   const tiers = topNOptionsFor(game);
   const [tier, setTier] = useState<number>(baseTopN);
   const [showAllThreats, setShowAllThreats] = useState(false);
@@ -93,6 +98,8 @@ export function RankImpactPanel({ game, multiplierById, basePlayers, baseTopN, o
               rows={result.differentials}
               tierLabel={tierLabel}
               eoLabel={eoLabel}
+              teams={teams}
+              currentGw={currentGw}
               empty="No starter is owned by less than half of these managers."
               onSelect={onSelect}
             />
@@ -103,6 +110,8 @@ export function RankImpactPanel({ game, multiplierById, basePlayers, baseTopN, o
               rows={visibleThreats}
               tierLabel={tierLabel}
               eoLabel={eoLabel}
+              teams={teams}
+              currentGw={currentGw}
               empty="Nobody outside your squad is a big threat at this tier."
               onSelect={onSelect}
               footer={
@@ -125,7 +134,7 @@ export function RankImpactPanel({ game, multiplierById, basePlayers, baseTopN, o
 }
 
 function ImpactCard({
-  kind, title, hint, rows, tierLabel, eoLabel, empty, onSelect, footer,
+  kind, title, hint, rows, tierLabel, eoLabel, teams, currentGw, empty, onSelect, footer,
 }: {
   kind:      'differential' | 'threat';
   title:     string;
@@ -133,6 +142,8 @@ function ImpactCard({
   rows:      RankImpact[];
   tierLabel: string;
   eoLabel:   string;
+  teams?:    Team[];
+  currentGw?: number;
   empty:     string;
   onSelect:  (p: Player) => void;
   footer?:   React.ReactNode;
@@ -152,7 +163,7 @@ function ImpactCard({
         ) : (
           <div className="flex flex-col divide-y divide-line">
             {rows.map(r => (
-              <ImpactTile key={r.player.id} row={r} kind={kind} tierLabel={tierLabel} eoLabel={eoLabel} onSelect={onSelect} />
+              <ImpactTile key={r.player.id} row={r} kind={kind} tierLabel={tierLabel} eoLabel={eoLabel} teams={teams} currentGw={currentGw} onSelect={onSelect} />
             ))}
           </div>
         )}
@@ -163,42 +174,57 @@ function ImpactCard({
 }
 
 function ImpactTile({
-  row, kind, tierLabel, eoLabel, onSelect,
+  row, kind, tierLabel, eoLabel, teams, currentGw, onSelect,
 }: {
   row:       RankImpact;
   kind:      'differential' | 'threat';
   tierLabel: string;
   eoLabel:   string;
+  teams?:    Team[];
+  currentGw?: number;
   onSelect:  (p: Player) => void;
 }) {
   const { player } = row;
   const next = player.fixtures[0];
-  const last = player.recent_points[player.recent_points.length - 1];
-  // One row per player: who, then a quiet detail line, with the two deltas
-  // aligned on the right so the eye can scan down them.
+  // The next fixture leads: this panel exists to decide who to move on before
+  // the deadline, so its difficulty is the first thing the eye lands on. Price
+  // and last score live in the player drawer, not here.
   return (
     <button
       type="button"
       onClick={() => onSelect(player)}
       aria-label={`View ${player.name}`}
-      className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-md px-2 py-2 text-left transition-colors hov:bg-surface-raised/60 focus:outline-none foc:outline foc:outline-2 foc:-outline-offset-2 foc:outline-accent-ring"
+      className="flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-md px-2 py-2 text-left transition-colors hov:bg-surface-raised/60 focus:outline-none foc:outline foc:outline-2 foc:-outline-offset-2 foc:outline-accent-ring"
     >
-      <div className="min-w-0 flex-1 basis-40">
+      {/* Same chip as the pitch: green to red, with xG and clean-sheet %. */}
+      <div className="w-[4.5rem] shrink-0">
+        {next ? (
+          <FixtureChip
+            fixture={next}
+            xg={next.xg}
+            csPct={next.cs_pct}
+            focusMode="overall"
+            oppOvrForm={teams?.find(t => t.short_name === next.opp)?.ovr_form}
+            currentGw={currentGw}
+            dense
+          />
+        ) : (
+          <span className="block rounded bg-slate-700/40 px-1 py-1 text-center text-xs text-slate-400">—</span>
+        )}
+      </div>
+      <div className="min-w-0 flex-1 basis-32">
         <div className="flex items-center gap-1.5">
           <TeamBadge name={player.team.name} code={player.team.short_name} size="xs" />
           <span className="truncate text-sm font-semibold text-slate-100">{player.name}</span>
           <PositionBadge position={player.position} />
         </div>
-        <p className="mt-0.5 truncate text-xs tabular-nums text-slate-400">
-          £{player.price.toFixed(1)}m
-          {last ? <>, GW{last.gw} <span className="text-slate-300">{last.points} pts</span></> : ''}
-          {next ? `, next ${next.opp} (${next.ha})` : ''}
-          {kind === 'threat' && row.owned && (
-            row.multiplier === 0
-              ? <span className="text-warn" title="On your bench: his points don't count for you">, benched</span>
-              : <span className="text-warn" title="In your XI, but under-owned vs Top-1k EO (captaincy)">, owned</span>
-          )}
-        </p>
+        {kind === 'threat' && row.owned && (
+          <p className="mt-0.5 text-xs text-warn">
+            {row.multiplier === 0
+              ? "On your bench: his points don't count for you"
+              : `In your XI, under-owned vs ${eoLabel} (captaincy)`}
+          </p>
+        )}
       </div>
       <div className="flex shrink-0 gap-1.5">
         <DeltaPill label={tierLabel} value={row.topNDelta} kind={kind} />
