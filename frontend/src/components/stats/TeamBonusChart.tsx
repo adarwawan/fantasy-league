@@ -73,7 +73,7 @@ export function TeamBonusChart({ teams }: { teams: TeamBonusEntry[] }) {
               domain={[0, max]}
               allowDecimals={false}
               tickCount={max + 1}
-              tick={{ fill: 'var(--chart-faint)', fontSize: 10 }}
+              tick={{ fill: 'var(--chart-faint)', fontSize: 12 }}
               axisLine={false}
               tickLine={false}
             />
@@ -81,7 +81,7 @@ export function TeamBonusChart({ teams }: { teams: TeamBonusEntry[] }) {
               type="category"
               dataKey="name"
               width={112}
-              tick={{ fill: 'var(--chart-ink-2)', fontSize: 11 }}
+              tick={{ fill: 'var(--chart-ink-2)', fontSize: 12 }}
               axisLine={false}
               tickLine={false}
               interval={0}
@@ -96,7 +96,7 @@ export function TeamBonusChart({ teams }: { teams: TeamBonusEntry[] }) {
                 dataKey="rate"
                 position="right"
                 formatter={(v: number) => v.toFixed(1)}
-                style={{ fill: 'var(--chart-ink-3)', fontSize: 11 }}
+                style={{ fill: 'var(--chart-ink-3)', fontSize: 12 }}
               />
             </Bar>
           </BarChart>

@@ -1,4 +1,6 @@
 import { InlineEmpty } from '../ui/EmptyState';
+import { Card } from '../ui/Card';
+import { TABLE_BARE } from '../ui/DataTable';
 import type { SetPieceTeam, TakerRow, TargetRow } from '../../types/setpiece';
 import { teamMeta, readableText } from './teamMeta';
 
@@ -12,7 +14,7 @@ export function TeamCard({ team, windowMatches, updatedAt }: Props) {
   const meta = teamMeta(team.team);
 
   return (
-    <div className="rounded-2xl border border-slate-700/60 bg-slate-900 p-5 sm:p-6 w-full h-full">
+    <Card variant="panel" className="h-full w-full min-w-0">
       {/* Header */}
       <div className="flex items-center gap-3 mb-5">
         <span
@@ -47,14 +49,13 @@ export function TeamCard({ team, windowMatches, updatedAt }: Props) {
       <p className="mt-3 text-xs leading-relaxed text-slate-500">
         target man = who attacks the ball, not who delivers it
       </p>
-    </div>
+    </Card>
   );
 }
 
 function SectionHeading({ title, note }: { title: string; note?: string }) {
   return (
-    <div className="flex items-baseline gap-2 mb-3">
-      <span className="inline-block h-3.5 w-3.5 rounded-sm ring-1 ring-slate-500 shrink-0 translate-y-0.5" />
+    <div className="mb-3 flex items-baseline gap-2">
       <h3 className="text-base font-semibold text-slate-100">{title}</h3>
       {note && <span className="text-xs text-slate-500">{note}</span>}
     </div>
@@ -69,7 +70,7 @@ function TakerSubCard({ title, rows, emptyLabel }: { title: string; rows: TakerR
   const total   = rows.reduce((sum, r) => sum + r.attempts, 0);
 
   return (
-    <div className="rounded-xl border border-slate-700/50 bg-slate-800/30 p-3.5">
+    <Card variant="nested" className="p-3.5">
       <div className="text-xs text-slate-500 mb-1.5">{title}</div>
 
       {!primary && <div className="text-sm text-slate-500">{emptyLabel}</div>}
@@ -92,7 +93,7 @@ function TakerSubCard({ title, rows, emptyLabel }: { title: string; rows: TakerR
           )}
         </>
       )}
-    </div>
+    </Card>
   );
 }
 
@@ -122,10 +123,10 @@ function TargetTable({ rows, team }: { rows: TargetRow[]; team: SetPieceTeam }) 
   const splits = buildSplits(team);
 
   return (
-    <div className="rounded-xl border border-slate-700/50 overflow-hidden">
+    <div className={TABLE_BARE}>
       <table className="w-full text-sm">
         <thead>
-          <tr className="text-xs text-slate-500 border-b border-slate-700/60">
+          <tr className="text-xs text-slate-400 border-b border-line">
             <th className="text-left font-medium px-3 py-2 w-8">#</th>
             <th className="text-left font-medium px-3 py-2">Player</th>
             <th className="text-left font-medium px-3 py-2">Source <span className="text-slate-600">· xG</span></th>
@@ -160,7 +161,7 @@ function TargetTable({ rows, team }: { rows: TargetRow[]; team: SetPieceTeam }) 
       </table>
 
       {/* Legend for the source split. */}
-      <div className="flex items-center gap-3 px-3 py-2 text-xs text-slate-500 border-t border-slate-700/40">
+      <div className="flex items-center gap-3 px-3 py-2 text-xs text-slate-400 border-t border-line">
         <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm bg-sky-500" /> corner</span>
         <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm bg-violet-400" /> set-piece FK</span>
       </div>

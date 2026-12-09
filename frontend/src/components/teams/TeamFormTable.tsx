@@ -374,12 +374,12 @@ function MobileTeamCards({
           const isExpanded = expanded.has(team.id);
           const teamPlayers = inFormPlayers(players, team.id);
           return (
-            <div key={team.id} className="rounded-lg border border-slate-700/50 bg-slate-800/50">
+            <div key={team.id} className="rounded-lg border border-line bg-surface">
               <button
                 type="button"
                 onClick={() => onToggle(team.id)}
                 aria-expanded={isExpanded}
-                className="w-full px-3 py-2 text-left focus:outline-none focus:ring-1 focus:ring-inset focus:ring-indigo-500 rounded-lg"
+                className="w-full rounded-lg px-3 py-2 text-left transition-colors hov:bg-surface-raised/60 focus:outline-none foc:outline foc:outline-2 foc:-outline-offset-2 foc:outline-accent-ring"
               >
                 {/* Line 1 — name + overall form */}
                 <div className="flex items-center justify-between gap-2">
@@ -426,11 +426,11 @@ function MobileTeamCards({
               </button>
 
               {isExpanded && (
-                <div className="border-t border-slate-700/50 px-3 py-2">
+                <div className="border-t border-line px-3 py-2">
                   {teamPlayers.length === 0 ? (
                     <InlineEmpty>No player data yet.</InlineEmpty>
                   ) : (
-                    <ul className="divide-y divide-slate-700/40">
+                    <ul className="divide-y divide-line">
                       {teamPlayers.map(p => {
                         return (
                           <li key={p.id} className="py-1.5 text-xs">

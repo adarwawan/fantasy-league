@@ -189,7 +189,7 @@ export function ScatterPlot({ players, xAxis, yAxis, onPlayerClick }: Props) {
             type="number"
             name={xAxis}
             domain={['auto', 'auto']}
-            tick={{ fontSize: 11, fill: 'var(--chart-muted)' }}
+            tick={{ fontSize: 12, fill: 'var(--chart-muted)' }}
             stroke="var(--chart-axis)"
           />
           <YAxis
@@ -197,7 +197,7 @@ export function ScatterPlot({ players, xAxis, yAxis, onPlayerClick }: Props) {
             type="number"
             name={yAxis}
             domain={['auto', 'auto']}
-            tick={{ fontSize: 11, fill: 'var(--chart-muted)' }}
+            tick={{ fontSize: 12, fill: 'var(--chart-muted)' }}
             stroke="var(--chart-axis)"
           />
           {/* Floating tooltip on hover-capable devices only; mobile uses the docked peek card */}
@@ -217,7 +217,7 @@ export function ScatterPlot({ players, xAxis, yAxis, onPlayerClick }: Props) {
               stroke="var(--mark-diff-zone)"
               strokeOpacity={0.3}
               strokeDasharray="4 4"
-              label={{ value: 'Differential zone', position: 'insideTopRight', fontSize: 10, fill: 'var(--mark-diff-zone)', opacity: 0.7 }}
+              label={{ value: 'Differential zone', position: 'insideTopRight', fontSize: 12, fill: 'var(--mark-diff-zone)', opacity: 0.7 }}
             />
           )}
 

@@ -9,6 +9,8 @@ export const TABLE_ROW = 'border-b border-line transition-colors hov:bg-surface-
 export const TABLE_CELL = 'px-3 py-2';
 export const TABLE_FOOT = 'border-t border-line px-4 py-2 text-xs text-slate-400';
 /** Row that opens something: keyboard focus shows the same outline as every other control. */
+/** A bare table inside a card or panel: same hairline frame, no fill. */
+export const TABLE_BARE = 'overflow-x-auto rounded-lg border border-line';
 export const ROW_FOCUS = 'focus:outline-none foc:bg-surface-raised foc:outline foc:outline-2 foc:-outline-offset-2 foc:outline-accent-ring';
 
 const HEAD_TEXT = 'text-xs font-medium text-slate-400';

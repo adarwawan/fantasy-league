@@ -1,4 +1,6 @@
 import type { Zone, ZoneTab } from '../../types/shotzone';
+import { Card } from '../ui/Card';
+import { SegmentedControl } from '../ui/SegmentedControl';
 
 interface ZoneTotals { shots: number; goals: number; xg: number }
 
@@ -26,16 +28,15 @@ const ZONE_LABEL: Record<Zone, string> = {
 
 export function ZoneDiagram({ totals, activeTab, onSelect }: Props) {
   return (
-    <div className="rounded-xl border border-slate-700/60 bg-slate-900/60 p-3">
-      <div className="flex justify-end mb-2">
-        <button
-          onClick={() => onSelect('overall')}
-          className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
-            activeTab === 'overall' ? 'bg-accent text-white' : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
-          }`}
-        >
-          Overall
-        </button>
+    <Card variant="nested">
+      <div className="mb-2 flex justify-end">
+        <SegmentedControl
+          label="Zone filter"
+          size="sm"
+          value={activeTab === 'overall' ? 'overall' : null}
+          onChange={onSelect}
+          options={[{ value: 'overall', label: 'Overall' }]}
+        />
       </div>
 
       <svg viewBox="0 0 320 232" role="img" aria-label="Shot zones on the pitch: left, centre and right of the box, with outside-the-box shots in the middle" className="w-full max-w-md mx-auto block">
@@ -95,6 +96,6 @@ export function ZoneDiagram({ totals, activeTab, onSelect }: Props) {
           </text>
         </g>
       </svg>
-    </div>
+    </Card>
   );
 }
