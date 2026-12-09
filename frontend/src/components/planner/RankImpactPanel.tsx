@@ -58,7 +58,7 @@ export function RankImpactPanel({ game, multiplierById, basePlayers, baseTopN, o
   const visibleThreats = showAllThreats ? threats : threats.slice(0, THREATS_PREVIEW);
 
   return (
-    <section className="mb-6">
+    <section>
       <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
         <div>
           <h2 className="text-sm font-semibold text-slate-300">Rank impact</h2>
@@ -85,7 +85,7 @@ export function RankImpactPanel({ game, multiplierById, basePlayers, baseTopN, o
         skeleton={<div className="h-40 animate-pulse rounded-lg bg-surface-raised/50" aria-label="Loading rank impact" />}
       >
         {result && (
-          <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
+          <div className="flex flex-col gap-3">
             <ImpactCard
               kind="differential"
               title="Differentials"
@@ -146,11 +146,11 @@ function ImpactCard({
         </h3>
         <p className="mt-0.5 text-xs text-slate-400">{hint}</p>
       </div>
-      <div className="p-3">
+      <div className="px-2 py-1">
         {rows.length === 0 ? (
           <InlineEmpty>{empty}</InlineEmpty>
         ) : (
-          <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-2">
+          <div className="flex flex-col divide-y divide-line">
             {rows.map(r => (
               <ImpactTile key={r.player.id} row={r} kind={kind} tierLabel={tierLabel} eoLabel={eoLabel} onSelect={onSelect} />
             ))}
@@ -174,32 +174,36 @@ function ImpactTile({
   const { player } = row;
   const next = player.fixtures[0];
   const last = player.recent_points[player.recent_points.length - 1];
+  // One row per player: who, then a quiet detail line, with the two deltas
+  // aligned on the right so the eye can scan down them.
   return (
     <button
       type="button"
       onClick={() => onSelect(player)}
       aria-label={`View ${player.name}`}
-      className="flex flex-col items-stretch gap-1 rounded-md bg-surface-raised/60 p-2 text-left transition-colors hov:bg-surface-raised focus:outline-none foc:outline foc:outline-2 foc:-outline-offset-2 foc:outline-accent-ring"
+      className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-md px-2 py-2 text-left transition-colors hov:bg-surface-raised/60 focus:outline-none foc:outline foc:outline-2 foc:-outline-offset-2 foc:outline-accent-ring"
     >
-      <div className="flex items-center gap-1.5 min-w-0">
-        <TeamBadge name={player.team.name} code={player.team.short_name} size="xs" />
-        <span className="truncate text-sm font-semibold text-slate-100">{player.name}</span>
+      <div className="min-w-0 flex-1 basis-40">
+        <div className="flex items-center gap-1.5">
+          <TeamBadge name={player.team.name} code={player.team.short_name} size="xs" />
+          <span className="truncate text-sm font-semibold text-slate-100">{player.name}</span>
+          <PositionBadge position={player.position} />
+        </div>
+        <p className="mt-0.5 truncate text-xs tabular-nums text-slate-400">
+          £{player.price.toFixed(1)}m
+          {last ? <>, GW{last.gw} <span className="text-slate-300">{last.points} pts</span></> : ''}
+          {next ? `, next ${next.opp} (${next.ha})` : ''}
+          {kind === 'threat' && row.owned && (
+            row.multiplier === 0
+              ? <span className="text-warn" title="On your bench: his points don't count for you">, benched</span>
+              : <span className="text-warn" title="In your XI, but under-owned vs Top-1k EO (captaincy)">, owned</span>
+          )}
+        </p>
       </div>
-      <div className="flex items-center gap-1.5 text-xs text-slate-400 tabular-nums">
-        <PositionBadge position={player.position} />
-        <span>£{player.price.toFixed(1)}m</span>
-        {kind === 'threat' && row.owned && (
-          row.multiplier === 0
-            ? <span className="text-warn" title="On your bench: his points don't count for you">benched</span>
-            : <span className="text-warn" title="In your XI, but under-owned vs Top-1k EO (captaincy)">owned</span>
-        )}
+      <div className="flex shrink-0 gap-1.5">
+        <DeltaPill label={tierLabel} value={row.topNDelta} kind={kind} />
+        <DeltaPill label={eoLabel} value={row.eoDelta} kind={kind} />
       </div>
-      <div className="text-xs text-slate-400 tabular-nums">
-        {last ? <>GW{last.gw} <span className="text-slate-300">{last.points} pts</span></> : 'No recent GW'}
-        {next && <>, next {next.opp} ({next.ha})</>}
-      </div>
-      <DeltaPill label={tierLabel} value={row.topNDelta} kind={kind} />
-      <DeltaPill label={eoLabel} value={row.eoDelta} kind={kind} />
     </button>
   );
 }
@@ -213,7 +217,7 @@ function DeltaPill({ label, value, kind }: { label: string; value: number | null
       : 'bg-bad/20 text-bad'
     : 'bg-slate-700/40 text-slate-400';
   return (
-    <div className={`flex items-center justify-between rounded px-1.5 py-0.5 text-xs tabular-nums ${tone}`}>
+    <div className={`flex w-[5.25rem] flex-col items-end rounded px-1.5 py-0.5 text-xs tabular-nums ${tone}`}>
       <span className="text-xs opacity-80">{label}</span>
       <span className="font-semibold">{value === null ? '—' : formatDelta(value)}</span>
     </div>

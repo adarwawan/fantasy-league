@@ -13,6 +13,8 @@
   /* Fixture difficulty: a soft diverging green, grey, red scale and its same-family text colours. */
   --fdr-1: #157f3c; --fdr-1-ink: #ffffff; --fdr-2: #7ed3a0; --fdr-2-ink: #0f3d24; --fdr-3: #e6e8ec; --fdr-3-ink: #3a4250;
   --fdr-4: #f3a0aa; --fdr-4-ink: #5c111c; --fdr-5: #a5163a; --fdr-5-ink: #ffffff;
+  /* Planner pitch: two mown-stripe greens, kept dark so tokens and white lines read on it. */
+  --pitch-a: #0f3b2b; --pitch-b: #124632;
   --fade-ink: #000; /* mask alpha only: the colour is never painted */
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; } }
@@ -23,6 +25,9 @@
 
 /* A scrolling row that fades out at its trailing edge, hinting there is more to scroll to. */
 @layer components {
+  .pitch {
+    background-image: repeating-linear-gradient(to bottom, var(--pitch-a) 0 12.5%, var(--pitch-b) 12.5% 25%);
+  }
   .fade-x-end {
     mask-image: linear-gradient(to right, var(--fade-ink) calc(100% - 2rem), transparent);
   }
