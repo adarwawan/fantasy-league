@@ -4,6 +4,8 @@ interface Option<T extends string> {
   value: T;
   label: React.ReactNode;
   disabled?: boolean;
+  /** Native tooltip, e.g. why an option is unavailable. */
+  title?: string;
 }
 
 interface Props<T extends string> {
@@ -54,6 +56,7 @@ export function SegmentedControl<T extends string>({
             type="button"
             aria-pressed={active}
             disabled={off}
+            title={o.title}
             onClick={() => { if (!loading) onChange(o.value); }}
             className={`${SIZE[size]} font-medium transition-colors focus:outline-none foc:outline foc:outline-2 foc:-outline-offset-2 foc:outline-accent-ring disabled:cursor-not-allowed disabled:opacity-40 ${loading ? 'cursor-progress' : ''} ${
               i > 0 ? 'border-l border-line' : ''

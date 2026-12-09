@@ -78,15 +78,15 @@ export function GWContextBar({ game }: { game: string }) {
   if (isLoading || gw === null) return null;
 
   return (
-    <div className="bg-slate-900/60 border-b border-slate-700/50 px-6 py-1.5 flex items-center gap-6 text-xs">
+    <div className="flex flex-wrap items-center gap-x-6 gap-y-1 border-b border-line bg-slate-950 px-4 py-1.5 text-xs md:px-6">
       <div className="flex items-center gap-1.5">
-        <span className="text-slate-500 font-medium">GW</span>
-        <span className="text-white font-bold text-sm">{gw}</span>
+        <span className="text-slate-400">Gameweek</span>
+        <span className="text-sm font-medium text-white">{gw}</span>
       </div>
 
       {countdown && (
         <div className="flex items-center gap-1.5">
-          <span className="text-slate-500 font-medium">Deadline</span>
+          <span className="text-slate-400">Deadline</span>
           <span className={`font-mono font-medium ${countdown.includes('m') && !countdown.includes('h') && !countdown.includes('d') ? 'text-amber-400' : 'text-emerald-400'}`}>
             {countdown}
           </span>
@@ -97,7 +97,7 @@ export function GWContextBar({ game }: { game: string }) {
         const { label, className } = freshness(cachedAt, now);
         return (
           <div className="flex items-center gap-1.5 ml-auto">
-            <span className="text-slate-500 font-medium">Updated</span>
+            <span className="text-slate-400">Updated</span>
             <span className={`font-mono ${className}`} title={`Last sync ${formatCachedAt(cachedAt)}`}>
               {label}
             </span>
