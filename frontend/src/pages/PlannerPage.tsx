@@ -278,7 +278,6 @@ export function PlannerPage() {
     <>
       <PageHeader
         title="Planner"
-        description={PLANNER_DESCRIPTION}
         actions={
           <div className="flex items-center gap-2">
             {ENTRY_LOADER_GAMES.includes(game) && (
@@ -322,7 +321,7 @@ export function PlannerPage() {
         {/* Lineup: budget strip, pitch, bench, and the editor for the selected player */}
         <section aria-label="Your squad" className="min-w-0">
           <div className="mb-2 grid grid-cols-4 gap-1.5 sm:gap-2">
-            <Card variant="nested" className="px-2.5 py-2">
+            <Card variant="nested" className="px-2.5 py-1.5">
               <label htmlFor="team-value" className="block text-xs text-slate-400">Value £m</label>
               <input
                 id="team-value"
@@ -334,15 +333,15 @@ export function PlannerPage() {
                 className="w-full rounded border border-transparent bg-transparent text-base font-semibold tabular-nums text-slate-100 hov:border-line focus:outline-none foc:outline foc:outline-2 foc:outline-accent-ring"
               />
             </Card>
-            <Card variant="nested" className="px-2.5 py-2">
+            <Card variant="nested" className="px-2.5 py-1.5">
               <p className="text-xs text-slate-400">Cost</p>
               <p className="text-base font-semibold text-slate-100 tabular-nums">£{squadCost.toFixed(1)}m</p>
             </Card>
-            <Card variant="nested" className="px-2.5 py-2">
+            <Card variant="nested" className="px-2.5 py-1.5">
               <p className="text-xs text-slate-400">Bank</p>
               <p className={`text-base font-semibold tabular-nums ${bankColor}`}>£{bank.toFixed(1)}m</p>
             </Card>
-            <Card variant="nested" className="px-2.5 py-2" title={POSITION_ORDER.map(pos => `${pos} ${posCounts[pos]}/${SQUAD_QUOTA[pos]}`).join(', ')}>
+            <Card variant="nested" className="px-2.5 py-1.5" title={POSITION_ORDER.map(pos => `${pos} ${posCounts[pos]}/${SQUAD_QUOTA[pos]}`).join(', ')}>
               <p className="text-xs text-slate-400">Squad</p>
               <p className="text-base font-semibold text-slate-100 tabular-nums">{picks.length}/15</p>
             </Card>
@@ -356,12 +355,18 @@ export function PlannerPage() {
 
           <Pitch
             picks={picks}
+            teams={teamsData?.teams}
+            currentGw={data.meta.gw}
             selectedId={selectedPick?.player.id ?? null}
             onSelect={id => setSelectedId(cur => (cur === id ? null : id))}
             onEmptySlot={pickSlot}
           />
 
-          <div className="mt-2">
+        </section>
+
+        {/* Right panel: the selected player's editor, then one view at a time so the page never stacks the list under the analysis. The editor lives here, not under the pitch, so the pitch column fits one screen. */}
+        <section aria-label="Players and rank impact" className="min-w-0">
+          <div className="mb-3">
             {selectedPick ? (
               <PlayerEditor
                 pick={selectedPick}
@@ -372,17 +377,13 @@ export function PlannerPage() {
                 onDetails={() => setSelectedPlayer(selectedPick.player)}
               />
             ) : (
-              <p className="rounded-lg border border-dashed border-line px-3 py-2 text-center text-xs text-slate-400">
+              <p className="rounded-lg border border-dashed border-line px-3 py-1.5 text-center text-xs text-slate-400">
                 {picks.length === 0
-                  ? 'Tap an empty slot, or add players from the list.'
-                  : 'Tap a player to set captain, bench, sell price or remove. Bench counts 0% and captain 200% in rank impact.'}
+                  ? `${PLANNER_DESCRIPTION} Tap an empty slot, or add from the list.`
+                  : 'Tap a player to set captain, bench, sell price or remove.'}
               </p>
             )}
           </div>
-        </section>
-
-        {/* Right panel: one view at a time, so the page never stacks the list under the analysis */}
-        <section aria-label="Players and rank impact" className="min-w-0">
           <div className="mb-3">
             <SegmentedControl
               label="Planner panel"
