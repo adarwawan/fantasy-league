@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useParams } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AppShell } from './components/layout/AppShell';
@@ -9,6 +10,9 @@ import { SetPiecesPage } from './pages/SetPiecesPage';
 import { ShotZonePage } from './pages/ShotZonePage';
 
 const queryClient = new QueryClient();
+
+// Dev-only control gallery; null in production builds so it is never bundled.
+const UiPreviewPage = import.meta.env.DEV ? lazy(() => import('./pages/UiPreviewPage')) : null;
 
 // Scatter was merged into Players as its "Plot" view — redirect old links.
 function ScatterRedirect() {
@@ -22,6 +26,9 @@ export default function App() {
       <BrowserRouter>
         <Routes>
           <Route path="/" element={<Navigate to="/fpl/players" replace />} />
+          {UiPreviewPage && (
+            <Route path="/ui" element={<Suspense fallback={null}><UiPreviewPage /></Suspense>} />
+          )}
           <Route path="/:game" element={<Navigate to="players" replace />} />
           <Route path="/:game/players" element={<AppShell><PlayersPage /></AppShell>} />
           <Route path="/:game/teams"   element={<AppShell><TeamsPage /></AppShell>} />

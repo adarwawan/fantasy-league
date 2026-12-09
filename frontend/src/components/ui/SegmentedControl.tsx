@@ -1,6 +1,9 @@
+import type { ControlStatus } from './controlStyles';
+
 interface Option<T extends string> {
   value: T;
   label: React.ReactNode;
+  disabled?: boolean;
 }
 
 interface Props<T extends string> {
@@ -10,29 +13,55 @@ interface Props<T extends string> {
   /** Accessible name for the group. */
   label: string;
   size?: 'sm' | 'md';
+  /** Whole group unavailable. */
+  disabled?: boolean;
+  /** Options are reloading: clicks are ignored and the group dims. */
+  loading?: boolean;
+  /** Feedback on the group's edge after a change. */
+  status?: ControlStatus;
+  /** Extra classes on every option; the /ui preview uses it to force a state. */
+  optionClassName?: string;
 }
 
-const SIZE = { sm: 'px-2.5 py-1 text-xs', md: 'px-3 py-1.5 text-sm' } as const;
+const SIZE = { sm: 'h-7 px-2.5 text-xs', md: 'h-9 px-3 text-sm' } as const;
 
-/** The one toggle-group used for views, filters and modes across the app. */
-export function SegmentedControl<T extends string>({ options, value, onChange, label, size = 'md' }: Props<T>) {
+const EDGE: Record<ControlStatus | 'none', string> = {
+  none:    'border-line',
+  error:   'border-bad',
+  success: 'border-ok',
+};
+
+/**
+ * The one toggle-group used for views, filters and modes across the app. The selected option is a
+ * tinted fill with an accent edge, so it marks the choice without out-shouting the page's primary button.
+ */
+export function SegmentedControl<T extends string>({
+  options, value, onChange, label, size = 'md', disabled = false, loading = false, status, optionClassName = '',
+}: Props<T>) {
   return (
     <div
       role="group"
       aria-label={label}
-      className="inline-flex overflow-hidden rounded-md border border-line bg-surface"
+      aria-busy={loading || undefined}
+      className={`inline-flex overflow-hidden rounded-md border bg-surface aria-busy:opacity-70 ${EDGE[status ?? 'none']}`}
     >
       {options.map((o, i) => {
         const active = o.value === value;
+        const off = disabled || o.disabled;
         return (
           <button
             key={o.value}
             type="button"
             aria-pressed={active}
-            onClick={() => onChange(o.value)}
-            className={`${SIZE[size]} font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent-ring ${
+            disabled={off}
+            onClick={() => { if (!loading) onChange(o.value); }}
+            className={`${SIZE[size]} font-medium transition-colors focus:outline-none foc:outline foc:outline-2 foc:-outline-offset-2 foc:outline-accent-ring disabled:cursor-not-allowed disabled:opacity-40 ${loading ? 'cursor-progress' : ''} ${
               i > 0 ? 'border-l border-line' : ''
-            } ${active ? 'bg-accent text-white' : 'text-slate-300 hover:bg-surface-raised hover:text-white'}`}
+            } ${
+              active
+                ? 'bg-accent/20 text-white ring-1 ring-inset ring-accent/70'
+                : 'text-slate-300 hov:bg-surface-raised hov:text-white act:bg-slate-700/60'
+            } ${optionClassName}`}
           >
             {o.label}
           </button>
