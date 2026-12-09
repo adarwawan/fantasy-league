@@ -1,10 +1,10 @@
 import type { Player } from '../../types/player';
 
 const POS_COLORS: Record<string, string> = {
-  GK:  '#34d399',
-  DEF: '#60a5fa',
-  MID: '#a78bfa',
-  FWD: '#f87171',
+  GK:  'var(--pos-gk)',
+  DEF: 'var(--pos-def)',
+  MID: 'var(--pos-mid)',
+  FWD: 'var(--pos-fwd)',
 };
 
 interface Props {
@@ -27,7 +27,7 @@ export function PlayerPeekCard({ player, avgFdr, onDetails, onClose }: Props) {
       role="dialog"
       aria-label={`${player.name} quick stats`}
     >
-      <div className="mx-2 mb-2 rounded-xl border border-slate-700 bg-slate-800/95 backdrop-blur shadow-2xl p-3">
+      <div className="mx-2 mb-2 rounded-xl border border-slate-700 bg-slate-800/95 backdrop-blur p-3">
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
             <div className="flex items-center gap-1.5">
@@ -37,12 +37,12 @@ export function PlayerPeekCard({ player, avgFdr, onDetails, onClose }: Props) {
               />
               <span className="font-semibold text-slate-100 truncate">{player.name}</span>
               {player.must_have && (
-                <span className="text-[10px] font-medium text-amber-400 bg-amber-400/15 rounded px-1 py-px shrink-0">
+                <span className="text-xs font-medium text-amber-400 bg-amber-400/15 rounded px-1 py-px shrink-0">
                   ★
                 </span>
               )}
               {player.watchlist && (
-                <span className="text-[10px] font-medium text-cyan-400 bg-cyan-400/15 rounded px-1 py-px shrink-0">
+                <span className="text-xs font-medium text-cyan-400 bg-cyan-400/15 rounded px-1 py-px shrink-0">
                   ◆
                 </span>
               )}
@@ -85,7 +85,7 @@ function Stat({ label, value }: { label: string; value: string }) {
   return (
     <div>
       <div className="text-sm font-semibold text-slate-100 tabular-nums">{value}</div>
-      <div className="text-[10px] uppercase tracking-wide text-slate-500 mt-0.5">{label}</div>
+      <div className="text-xs text-slate-500 mt-0.5">{label}</div>
     </div>
   );
 }

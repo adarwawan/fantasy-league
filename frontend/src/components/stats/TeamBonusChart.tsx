@@ -15,8 +15,8 @@ import { Card } from '../ui/Card';
 import type { TeamBonusEntry } from '../../types/stats';
 import { NEUTRAL_BONUS_PER_MATCH, bonusPerMatch, sortByBonusRate } from '../../utils/bonus';
 
-const ABOVE = '#38bdf8'; // sky-400: above the neutral line
-const BELOW = '#64748b'; // slate-500: at or below it
+const ABOVE = 'var(--chart-above)'; // above the neutral line
+const BELOW = 'var(--chart-below)'; // at or below it
 const ROW_PX = 26;
 
 interface Row {
@@ -59,7 +59,7 @@ export function TeamBonusChart({ teams }: { teams: TeamBonusEntry[] }) {
     <Card>
       <div className="mb-2 flex items-baseline justify-between gap-2">
         <h3 className="text-sm font-semibold text-slate-100">Bonus per match</h3>
-        <span className="text-[11px] text-slate-500">neutral = {NEUTRAL_BONUS_PER_MATCH.toFixed(1)}</span>
+        <span className="text-xs text-slate-500">neutral = {NEUTRAL_BONUS_PER_MATCH.toFixed(1)}</span>
       </div>
       <div
         style={{ height: rows.length * ROW_PX + 28 }}
@@ -73,7 +73,7 @@ export function TeamBonusChart({ teams }: { teams: TeamBonusEntry[] }) {
               domain={[0, max]}
               allowDecimals={false}
               tickCount={max + 1}
-              tick={{ fill: '#64748b', fontSize: 10 }}
+              tick={{ fill: 'var(--chart-faint)', fontSize: 12 }}
               axisLine={false}
               tickLine={false}
             />
@@ -81,13 +81,13 @@ export function TeamBonusChart({ teams }: { teams: TeamBonusEntry[] }) {
               type="category"
               dataKey="name"
               width={112}
-              tick={{ fill: '#cbd5e1', fontSize: 11 }}
+              tick={{ fill: 'var(--chart-ink-2)', fontSize: 12 }}
               axisLine={false}
               tickLine={false}
               interval={0}
             />
             <Tooltip content={<ChartTooltip />} cursor={{ fill: 'rgba(148,163,184,0.08)' }} />
-            <ReferenceLine x={NEUTRAL_BONUS_PER_MATCH} stroke="#94a3b8" strokeDasharray="4 3" />
+            <ReferenceLine x={NEUTRAL_BONUS_PER_MATCH} stroke="var(--chart-muted)" strokeDasharray="4 3" />
             <Bar dataKey="rate" radius={[0, 4, 4, 0]} maxBarSize={14} isAnimationActive={false}>
               {rows.map((r) => (
                 <Cell key={r.team} fill={r.rate > NEUTRAL_BONUS_PER_MATCH ? ABOVE : BELOW} />
@@ -96,7 +96,7 @@ export function TeamBonusChart({ teams }: { teams: TeamBonusEntry[] }) {
                 dataKey="rate"
                 position="right"
                 formatter={(v: number) => v.toFixed(1)}
-                style={{ fill: '#e2e8f0', fontSize: 11 }}
+                style={{ fill: 'var(--chart-ink-3)', fontSize: 12 }}
               />
             </Bar>
           </BarChart>

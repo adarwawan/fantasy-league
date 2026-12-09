@@ -82,7 +82,7 @@ export function FixtureChip({ fixture, xg, csPct, focusMode = 'overall', oppOvrF
   if (compact) {
     return (
       <span
-        className={`inline-flex items-center rounded px-1.5 py-0.5 text-[11px] leading-tight ${colours.bg} ${colours.text}`}
+        className={`inline-flex items-center rounded px-1.5 py-0.5 text-xs leading-tight ${colours.bg} ${colours.text}`}
         title={`GW${fixture.gw} · ${fixture.opp} ${fixture.ha === 'H' ? 'Home' : 'Away'}${hasOdds ? ` · xG ${resolvedXG!.toFixed(2)} · CS ${resolvedCSPct!.toFixed(0)}%` : ''}`}
       >
         <span className="font-bold">{fixture.opp} {fixture.ha}</span>
@@ -99,7 +99,7 @@ export function FixtureChip({ fixture, xg, csPct, focusMode = 'overall', oppOvrF
       title={`GW${fixture.gw} · ${fixture.opp} ${fixture.ha === 'H' ? 'Home' : 'Away'}${hasOdds ? ` · xG ${resolvedXG!.toFixed(2)} · CS ${resolvedCSPct!.toFixed(0)}%` : ''}`}
     >
       <span className="font-bold">{fixture.opp} {fixture.ha}</span>
-      <span className="opacity-70 text-[10px]">GW{fixture.gw}</span>
+      <span className="opacity-70 text-xs">GW{fixture.gw}</span>
       {hasOdds && (
         <span className="flex gap-1 text-[9px] mt-0.5">
           <span className={xgDim ? 'opacity-40' : 'font-semibold'}>

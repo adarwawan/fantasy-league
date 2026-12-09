@@ -6,6 +6,7 @@ import type { Team } from '../../types/team';
 import { PositionBadge } from '../common/PositionBadge';
 import { SetPieceBadges } from '../common/SetPieceBadge';
 import { FixtureChip } from './FixtureChip';
+import { TABLE_ROW, ROW_FOCUS } from '../ui/DataTable';
 
 const STATUS_DOT: Record<Player['status'], string> = {
   available: 'bg-green-500',
@@ -75,7 +76,7 @@ export const PlayerRow = forwardRef<HTMLTableRowElement, PlayerRowProps>(functio
       tabIndex={onPlayerClick ? 0 : undefined}
       role={onPlayerClick ? 'button' : undefined}
       aria-label={onPlayerClick ? `View ${player.name}` : undefined}
-      className={`border-b border-slate-700/50 hover:bg-slate-700/30 transition-colors focus:outline-none focus:bg-slate-700/40 focus:ring-1 focus:ring-inset focus:ring-indigo-500 ${isInjured ? 'opacity-40' : ''} ${onPlayerClick ? 'cursor-pointer' : ''}`}
+      className={`${TABLE_ROW} ${ROW_FOCUS} ${isInjured ? 'opacity-40' : ''} ${onPlayerClick ? 'cursor-pointer' : ''}`}
       onClick={onPlayerClick ? () => onPlayerClick(player) : undefined}
       onKeyDown={onPlayerClick ? handleKeyDown : undefined}
     >

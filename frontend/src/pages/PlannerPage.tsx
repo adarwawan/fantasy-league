@@ -11,7 +11,8 @@ import { PositionBadge } from '../components/common/PositionBadge';
 import { QueryBoundary } from '../components/ui/QueryBoundary';
 import { TableSkeleton } from '../components/ui/Skeletons';
 import { Button } from '../components/ui/Button';
-import { CONTROL_CLASS } from '../components/ui/controlStyles';
+import { Card } from '../components/ui/Card';
+import { CONTROL_CLASS, controlClass } from '../components/ui/controlStyles';
 import { FilterBar } from '../components/ui/FilterBar';
 import { Field } from '../components/ui/Field';
 import { SearchInput } from '../components/ui/SearchInput';
@@ -260,7 +261,7 @@ export function PlannerPage() {
   }
 
   const squadFull = picks.length >= 15;
-  const bankColor = bank < 0 ? 'text-red-400' : 'text-emerald-400';
+  const bankColor = bank < 0 ? 'text-bad' : 'text-ok';
 
   return (
     <>
@@ -269,19 +270,14 @@ export function PlannerPage() {
         description={PLANNER_DESCRIPTION}
         actions={
           picks.length > 0 ? (
-            <button
-              onClick={clearSquad}
-              className="text-xs text-slate-400 hover:text-red-400 border border-slate-700 rounded-md px-2.5 py-1"
-            >
-              Clear squad
-            </button>
+            <Button variant="secondary" onClick={clearSquad}>Clear squad</Button>
           ) : undefined
         }
       />
 
       {/* Load an existing team from an FPL manager ID (FPL only) */}
       {ENTRY_LOADER_GAMES.includes(game) && (
-        <div className="mb-4 rounded-lg border border-slate-700/50 bg-slate-800/40 px-4 py-3">
+        <Card variant="nested" className="mb-4 px-4 py-3">
           <div className="flex flex-wrap items-end gap-2">
             <Field label={`Load from ${game.toUpperCase()} ID`} htmlFor="fpl-entry">
               <input
@@ -298,18 +294,18 @@ export function PlannerPage() {
             <Button onClick={loadEntry} disabled={!entryId.trim() || loadingEntry}>
               {loadingEntry ? 'Loading…' : 'Load team'}
             </Button>
-            {entryError && <span className="text-xs text-red-400">{entryError}</span>}
+            {entryError && <span role="alert" className="text-xs text-bad">{entryError}</span>}
           </div>
-          <p className="mt-1.5 text-[11px] text-slate-500">
-            Loads your latest squad, team value and bank. Sell prices default to list price — adjust any that differ below.
+          <p className="mt-1.5 text-xs text-slate-400">
+            Loads your latest squad, team value and bank. Sell prices default to list price. Adjust any that differ below.
           </p>
-        </div>
+        </Card>
       )}
 
       {/* Budget summary */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-px bg-slate-700 rounded-lg overflow-hidden border border-slate-700 mb-4">
-        <div className="bg-slate-800/80 px-4 py-3">
-          <label htmlFor="team-value" className="block text-[10px] uppercase tracking-wide text-slate-500 mb-1">
+      <div className="mb-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
+        <Card variant="nested" className="px-4 py-3">
+          <label htmlFor="team-value" className="mb-1 block text-xs text-slate-400">
             Team value (£m)
           </label>
           <input
@@ -319,24 +315,24 @@ export function PlannerPage() {
             min={0}
             value={teamValue}
             onChange={e => setTeamValue(parseFloat(e.target.value) || 0)}
-            className="w-24 bg-transparent text-lg font-semibold text-slate-100 tabular-nums focus:outline-none focus:ring-1 focus:ring-indigo-500 rounded px-1 -ml-1"
+            className={`${controlClass()} w-28 text-base font-semibold tabular-nums`}
           />
-        </div>
-        <div className="bg-slate-800/80 px-4 py-3">
-          <p className="text-[10px] uppercase tracking-wide text-slate-500 mb-1">Squad cost</p>
+        </Card>
+        <Card variant="nested" className="px-4 py-3">
+          <p className="mb-1 text-xs text-slate-400">Squad cost</p>
           <p className="text-lg font-semibold text-slate-100 tabular-nums">£{squadCost.toFixed(1)}m</p>
-        </div>
-        <div className="bg-slate-800/80 px-4 py-3">
-          <p className="text-[10px] uppercase tracking-wide text-slate-500 mb-1">In the bank</p>
+        </Card>
+        <Card variant="nested" className="px-4 py-3">
+          <p className="mb-1 text-xs text-slate-400">In the bank</p>
           <p className={`text-lg font-semibold tabular-nums ${bankColor}`}>£{bank.toFixed(1)}m</p>
-        </div>
-        <div className="bg-slate-800/80 px-4 py-3">
-          <p className="text-[10px] uppercase tracking-wide text-slate-500 mb-1">Squad</p>
+        </Card>
+        <Card variant="nested" className="px-4 py-3">
+          <p className="mb-1 text-xs text-slate-400">Squad</p>
           <p className="text-lg font-semibold text-slate-100 tabular-nums">{picks.length}/15</p>
-          <p className="text-[10px] text-slate-500 tabular-nums mt-0.5">
-            {POSITION_ORDER.map(pos => `${pos} ${posCounts[pos]}/${SQUAD_QUOTA[pos]}`).join(' · ')}
+          <p className="text-xs text-slate-400 tabular-nums mt-0.5">
+            {POSITION_ORDER.map(pos => `${pos} ${posCounts[pos]}/${SQUAD_QUOTA[pos]}`).join(', ')}
           </p>
-        </div>
+        </Card>
       </div>
 
       {picks.length > 0 && (
@@ -352,17 +348,17 @@ export function PlannerPage() {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Squad column */}
         <section>
-          <h2 className="text-sm font-semibold text-slate-300 mb-1">Your squad</h2>
-          <p className="text-[11px] text-slate-500 mb-3">
-            Set each player's role for the next deadline. Bench counts 0% and captain 200% in the EO side of rank impact.
+          <h2 className="text-sm font-semibold text-slate-200 mb-1">Your squad</h2>
+          <p className="text-xs text-slate-400 mb-3">
+            Set each player’s role for the next deadline. Bench counts 0% and captain 200% in the EO side of rank impact.
           </p>
           {lineupWarning && picks.length > 0 && (
-            <p role="status" className="mb-3 rounded-md border border-amber-500/30 bg-amber-500/10 px-3 py-1.5 text-xs text-amber-300">
+            <p role="status" className="mb-3 rounded-md border border-warn/30 bg-warn/10 px-3 py-1.5 text-xs text-warn">
               {lineupWarning}
             </p>
           )}
           {picks.length === 0 ? (
-            <p className="text-sm text-slate-500 border border-dashed border-slate-700 rounded-lg px-4 py-8 text-center">
+            <p className="rounded-lg border border-dashed border-line px-4 py-8 text-center text-sm text-slate-400">
               Add players from the list to build your squad.
             </p>
           ) : (
@@ -374,7 +370,7 @@ export function PlannerPage() {
                   <div key={pos}>
                     <div className="flex items-center gap-2 mb-1.5">
                       <PositionBadge position={pos} />
-                      <span className="text-xs text-slate-500 tabular-nums">
+                      <span className="text-xs text-slate-400 tabular-nums">
                         {group.length}/{SQUAD_QUOTA[pos]}
                       </span>
                     </div>
@@ -384,13 +380,13 @@ export function PlannerPage() {
                         return (
                           <div
                             key={player.id}
-                            className="rounded-lg border border-slate-700/50 bg-slate-800/50"
+                            className="rounded-lg border border-line bg-surface"
                           >
                             {/* Full decision info — status, form, ownership, EO,
                                 differential, set-piece duties, fixtures. */}
-                            <PlayerCard player={player} teams={teamsData?.teams} currentGw={data?.meta.gw} onClick={setSelectedPlayer} />
+                            <PlayerCard embedded player={player} teams={teamsData?.teams} currentGw={data?.meta.gw} onClick={setSelectedPlayer} />
                             {/* Lineup role + sell-price editor + remove */}
-                            <div className="flex flex-wrap items-center gap-2 border-t border-slate-700/50 px-3 py-1.5">
+                            <div className="flex flex-wrap items-center gap-2 border-t border-line px-3 py-2">
                               <SegmentedControl
                                 label={`Lineup role for ${player.name}`}
                                 size="sm"
@@ -398,7 +394,7 @@ export function PlannerPage() {
                                 onChange={r => setRole(player.id, r)}
                                 options={ROLE_OPTIONS}
                               />
-                              <span className="text-[10px] uppercase tracking-wide text-slate-500">Sell price</span>
+                              <span className="text-xs text-slate-400">Sell price</span>
                               <span className="text-slate-400 text-sm">£</span>
                               <input
                                 type="number"
@@ -407,9 +403,9 @@ export function PlannerPage() {
                                 value={sellPrice}
                                 onChange={e => updateSellPrice(player.id, parseFloat(e.target.value) || 0)}
                                 aria-label={`Sell price for ${player.name}`}
-                                className="w-16 px-2 py-1 rounded-md bg-slate-700/50 border border-slate-600 text-sm text-slate-100 text-center tabular-nums focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                                className={`${controlClass()} w-20 text-center tabular-nums`}
                               />
-                              <span className="text-[11px] text-slate-500 tabular-nums">
+                              <span className="text-xs text-slate-400 tabular-nums">
                                 list £{player.price.toFixed(1)}m
                                 {priceDelta !== 0 && (
                                   <span className={priceDelta > 0 ? 'text-emerald-400' : 'text-red-400'}>
@@ -418,11 +414,14 @@ export function PlannerPage() {
                                 )}
                               </span>
                               <button
+                                type="button"
                                 onClick={() => removePlayer(player.id)}
-                                className="ml-auto text-slate-500 hover:text-red-400 text-lg leading-none shrink-0"
                                 aria-label={`Remove ${player.name}`}
+                                className="ml-auto inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-slate-400 transition-colors hov:bg-bad/10 hov:text-bad act:bg-bad/20 focus:outline-none foc:outline foc:outline-2 foc:outline-accent-ring"
                               >
-                                ✕
+                                <svg viewBox="0 0 12 12" className="h-3 w-3" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true">
+                                  <path d="M2 2l8 8M10 2l-8 8" />
+                                </svg>
                               </button>
                             </div>
                           </div>
@@ -438,7 +437,7 @@ export function PlannerPage() {
 
         {/* Add players column */}
         <section>
-          <h2 className="text-sm font-semibold text-slate-300 mb-3">Add players</h2>
+          <h2 className="text-sm font-semibold text-slate-200 mb-3">Add players</h2>
           <FilterBar summary={`${available.length}${available.length === 50 ? '+' : ''} shown`}>
             <Field label="Search player or team" htmlFor="planner-search">
               <SearchInput
@@ -476,15 +475,17 @@ export function PlannerPage() {
                     <div className="flex-1 min-w-0">
                       <PlayerCard player={player} teams={teamsData?.teams} currentGw={data?.meta.gw} onClick={setSelectedPlayer} />
                     </div>
-                    <button
+                    <Button
                       onClick={() => addPlayer(player)}
                       disabled={!!blockReason || squadFull}
                       title={blockReason ?? undefined}
-                      className="shrink-0 w-9 h-9 rounded-md bg-indigo-600 text-white text-lg font-semibold hover:bg-indigo-500 disabled:opacity-30 disabled:cursor-not-allowed"
                       aria-label={`Add ${player.name}`}
+                      className="w-9 shrink-0 px-0"
                     >
-                      +
-                    </button>
+                      <svg viewBox="0 0 12 12" className="h-3 w-3" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true">
+                        <path d="M6 1.5v9M1.5 6h9" />
+                      </svg>
+                    </Button>
                   </div>
                 );
               })
@@ -513,5 +514,5 @@ function lineupProblem(picks: Pick[]): string | null {
     }
   }
   if (!picks.some(p => p.role === 'captain')) problems.push('no captain');
-  return problems.length ? `Lineup: ${problems.join(' · ')}` : null;
+  return problems.length ? `Lineup: ${problems.join(', ')}` : null;
 }

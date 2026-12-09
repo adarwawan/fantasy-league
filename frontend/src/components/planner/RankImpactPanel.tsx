@@ -62,7 +62,7 @@ export function RankImpactPanel({ game, multiplierById, basePlayers, baseTopN, o
       <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
         <div>
           <h2 className="text-sm font-semibold text-slate-300">Rank impact</h2>
-          <p className="text-[11px] text-slate-500">
+          <p className="text-xs text-slate-400">
             Your squad vs managers near the top: % = your share minus the tier's ({tierLabel} ownership, and Top {EO_TIER.toLocaleString()} EO where your bench counts 0% and your captain 200%).
           </p>
         </div>
@@ -82,10 +82,10 @@ export function RankImpactPanel({ game, multiplierById, basePlayers, baseTopN, o
         isError={failed}
         onRetry={() => { topNQuery.refetch(); eoQuery.refetch(); }}
         what="ownership tiers"
-        skeleton={<div className="h-40 animate-pulse rounded-lg bg-slate-800/50" aria-label="Loading rank impact" />}
+        skeleton={<div className="h-40 animate-pulse rounded-lg bg-surface-raised/50" aria-label="Loading rank impact" />}
       >
         {result && (
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
             <ImpactCard
               kind="differential"
               title="Differentials"
@@ -110,7 +110,7 @@ export function RankImpactPanel({ game, multiplierById, basePlayers, baseTopN, o
                   <button
                     type="button"
                     onClick={() => setShowAllThreats(v => !v)}
-                    className="text-xs text-indigo-400 hover:text-indigo-300"
+                    className="rounded text-xs text-indigo-300 underline-offset-2 hov:text-white hov:underline focus:outline-none foc:outline foc:outline-2 foc:outline-offset-2 foc:outline-accent-ring"
                   >
                     {showAllThreats ? 'Show fewer' : `Show all ${threats.length}`}
                   </button>
@@ -138,13 +138,13 @@ function ImpactCard({
   footer?:   React.ReactNode;
 }) {
   return (
-    <div className="rounded-lg border border-slate-700/50 bg-slate-800/40">
-      <div className="border-b border-slate-700/50 px-4 py-2.5">
+    <div className="rounded-lg border border-line bg-surface">
+      <div className="border-b border-line px-4 py-2.5">
         <h3 className="text-sm font-semibold text-slate-100">
-          {kind === 'differential' ? '🎲' : '⚠️'} {title}
-          <span className="ml-1.5 text-xs font-normal text-slate-500 tabular-nums">{rows.length > 0 ? `(${rows.length})` : ''}</span>
+          {title}
+          <span className="ml-1.5 text-xs font-normal text-slate-400 tabular-nums">{rows.length > 0 ? `(${rows.length})` : ''}</span>
         </h3>
-        <p className="mt-0.5 text-[11px] text-slate-500">{hint}</p>
+        <p className="mt-0.5 text-xs text-slate-400">{hint}</p>
       </div>
       <div className="p-3">
         {rows.length === 0 ? (
@@ -179,24 +179,24 @@ function ImpactTile({
       type="button"
       onClick={() => onSelect(player)}
       aria-label={`View ${player.name}`}
-      className="flex flex-col items-stretch gap-1 rounded-md border border-slate-700/50 bg-slate-900/40 p-2 text-left focus:outline-none focus:ring-1 focus:ring-indigo-500 hover:border-slate-600"
+      className="flex flex-col items-stretch gap-1 rounded-md bg-surface-raised/60 p-2 text-left transition-colors hov:bg-surface-raised focus:outline-none foc:outline foc:outline-2 foc:-outline-offset-2 foc:outline-accent-ring"
     >
       <div className="flex items-center gap-1.5 min-w-0">
         <TeamBadge name={player.team.name} code={player.team.short_name} size="xs" />
         <span className="truncate text-sm font-semibold text-slate-100">{player.name}</span>
       </div>
-      <div className="flex items-center gap-1.5 text-[11px] text-slate-400 tabular-nums">
+      <div className="flex items-center gap-1.5 text-xs text-slate-400 tabular-nums">
         <PositionBadge position={player.position} />
         <span>£{player.price.toFixed(1)}m</span>
         {kind === 'threat' && row.owned && (
           row.multiplier === 0
-            ? <span className="text-amber-400" title="On your bench: his points don't count for you">benched</span>
-            : <span className="text-amber-400" title="In your XI, but under-owned vs Top-1k EO (captaincy)">owned</span>
+            ? <span className="text-warn" title="On your bench: his points don't count for you">benched</span>
+            : <span className="text-warn" title="In your XI, but under-owned vs Top-1k EO (captaincy)">owned</span>
         )}
       </div>
-      <div className="text-[11px] text-slate-500 tabular-nums">
+      <div className="text-xs text-slate-400 tabular-nums">
         {last ? <>GW{last.gw} <span className="text-slate-300">{last.points} pts</span></> : 'No recent GW'}
-        {next && <> · next {next.opp} ({next.ha})</>}
+        {next && <>, next {next.opp} ({next.ha})</>}
       </div>
       <DeltaPill label={tierLabel} value={row.topNDelta} kind={kind} />
       <DeltaPill label={eoLabel} value={row.eoDelta} kind={kind} />
@@ -209,12 +209,12 @@ function DeltaPill({ label, value, kind }: { label: string; value: number | null
     value !== null && (kind === 'differential' ? value > DIFFERENTIAL_MIN : value < THREAT_MAX);
   const tone = crossed
     ? kind === 'differential'
-      ? 'bg-emerald-500/20 text-emerald-300'
-      : 'bg-red-500/20 text-red-300'
+      ? 'bg-ok/20 text-ok'
+      : 'bg-bad/20 text-bad'
     : 'bg-slate-700/40 text-slate-400';
   return (
     <div className={`flex items-center justify-between rounded px-1.5 py-0.5 text-xs tabular-nums ${tone}`}>
-      <span className="text-[10px] uppercase tracking-wide opacity-80">{label}</span>
+      <span className="text-xs opacity-80">{label}</span>
       <span className="font-semibold">{value === null ? '—' : formatDelta(value)}</span>
     </div>
   );

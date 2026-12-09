@@ -57,7 +57,7 @@ export function StatsPage() {
         {view === 'bonus' && (
           <div className="flex items-center gap-3">
             {(Object.keys(BONUS_POS_COLOR) as (keyof typeof BONUS_POS_COLOR)[]).map((p) => (
-              <span key={p} className="flex items-center gap-1 text-[11px] text-slate-400">
+              <span key={p} className="flex items-center gap-1 text-xs text-slate-400">
                 <span className="h-2 w-2 rounded-sm" style={{ backgroundColor: BONUS_POS_COLOR[p] }} />
                 {p}
               </span>
@@ -68,7 +68,7 @@ export function StatsPage() {
         {view === 'team' && (
           <div className="flex items-center gap-3">
             {ictLegend.map((l) => (
-              <span key={l.label} className="flex items-center gap-1 text-[11px] text-slate-400">
+              <span key={l.label} className="flex items-center gap-1 text-xs text-slate-400">
                 <span className={`h-2 w-2 rounded-full ${l.dot}`} />
                 {l.label}
               </span>

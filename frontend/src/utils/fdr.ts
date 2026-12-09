@@ -4,11 +4,11 @@
 // gentle on the eyes. Each fill pairs with a same-family text colour for strong,
 // glare-free contrast on both light tables and dark cards.
 export const fdrColours: Record<number, { bg: string; text: string }> = {
-  1: { bg: 'bg-[#157f3c]', text: 'text-white'     },
-  2: { bg: 'bg-[#7ed3a0]', text: 'text-[#0f3d24]' },
-  3: { bg: 'bg-[#e6e8ec]', text: 'text-[#3a4250]' },
-  4: { bg: 'bg-[#f3a0aa]', text: 'text-[#5c111c]' },
-  5: { bg: 'bg-[#a5163a]', text: 'text-white'     },
+  1: { bg: 'bg-[color:var(--fdr-1)]', text: 'text-[color:var(--fdr-1-ink)]' },
+  2: { bg: 'bg-[color:var(--fdr-2)]', text: 'text-[color:var(--fdr-2-ink)]' },
+  3: { bg: 'bg-[color:var(--fdr-3)]', text: 'text-[color:var(--fdr-3-ink)]' },
+  4: { bg: 'bg-[color:var(--fdr-4)]', text: 'text-[color:var(--fdr-4-ink)]' },
+  5: { bg: 'bg-[color:var(--fdr-5)]', text: 'text-[color:var(--fdr-5-ink)]' },
 };
 
 export function fdrLabel(difficulty: number): string {

@@ -1,4 +1,5 @@
 import { Card } from '../ui/Card';
+import { Chip } from '../ui/Chip';
 import { TeamBadge } from '../ui/TeamBadge';
 import { InlineEmpty } from '../ui/EmptyState';
 import type { StatCard as StatCardData } from '../../types/stats';
@@ -17,9 +18,7 @@ export function StatCard({ card }: Props) {
     <Card>
       <div className="flex items-center justify-between gap-2 mb-2">
         <h3 className="text-sm font-semibold text-slate-100 truncate">{card.label}</h3>
-        <span className="shrink-0 text-[11px] font-medium text-emerald-300 bg-emerald-400/10 rounded px-1.5 py-0.5 tabular-nums">
-          {card.points}
-        </span>
+        <Chip tone="good">{card.points}</Chip>
       </div>
 
       {card.leaders.length === 0 ? (
@@ -28,7 +27,7 @@ export function StatCard({ card }: Props) {
         <ol className="space-y-1">
           {card.leaders.map((l) => (
             <li key={l.id} className="flex items-center gap-2 text-sm">
-              <span className="w-4 shrink-0 text-right text-xs text-slate-500 tabular-nums">
+              <span className="w-4 shrink-0 text-right text-xs text-slate-400 tabular-nums">
                 {l.rank}
               </span>
               <span className="min-w-0 flex-1 truncate text-slate-200">{l.name}</span>

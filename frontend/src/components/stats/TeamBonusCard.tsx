@@ -13,10 +13,10 @@ import {
 
 // Same palette as PositionBadge and the scatter plot.
 export const BONUS_POS_COLOR = {
-  GK:  '#34d399',
-  DEF: '#60a5fa',
-  MID: '#a78bfa',
-  FWD: '#f87171',
+  GK:  'var(--pos-gk)',
+  DEF: 'var(--pos-def)',
+  MID: 'var(--pos-mid)',
+  FWD: 'var(--pos-fwd)',
 } as const;
 
 const CHIP = {
@@ -39,10 +39,10 @@ export function TeamBonusCard({ entry }: { entry: TeamBonusEntry }) {
         </h3>
         <span className="shrink-0 tabular-nums">
           <span className="text-lg font-semibold text-slate-100">{bonusPerMatch(entry).toFixed(1)}</span>
-          <span className="text-[11px] text-slate-500"> /match</span>
+          <span className="text-xs text-slate-500"> /match</span>
         </span>
       </div>
-      <div className="mt-0.5 text-[11px] text-slate-500 tabular-nums">
+      <div className="mt-0.5 text-xs text-slate-500 tabular-nums">
         {entry.bonus} bonus · {entry.matches} {entry.matches === 1 ? 'match' : 'matches'}
       </div>
 
@@ -59,7 +59,7 @@ export function TeamBonusCard({ entry }: { entry: TeamBonusEntry }) {
               ) : null,
             )}
           </div>
-          <div className="mt-1.5 flex flex-wrap gap-x-3 text-[11px] text-slate-400 tabular-nums">
+          <div className="mt-1.5 flex flex-wrap gap-x-3 text-xs text-slate-400 tabular-nums">
             {BONUS_POSITIONS.map((p) => (
               <span key={p}>
                 {p} {Math.round(shares[p])}%
@@ -71,11 +71,11 @@ export function TeamBonusCard({ entry }: { entry: TeamBonusEntry }) {
 
       <div className="mt-3 flex items-center gap-2">
         {chip && (
-          <span title={CHIP[chip].hint} className={`rounded px-2 py-0.5 text-[11px] font-medium ${CHIP[chip].cls}`}>
+          <span title={CHIP[chip].hint} className={`rounded px-2 py-0.5 text-xs font-medium ${CHIP[chip].cls}`}>
             {CHIP[chip].label}
           </span>
         )}
-        {entry.bonus > 0 && <span className="text-[11px] text-slate-500">top 3 = {top3}%</span>}
+        {entry.bonus > 0 && <span className="text-xs text-slate-500">top 3 = {top3}%</span>}
       </div>
 
       {entry.top.length === 0 ? (
@@ -86,7 +86,7 @@ export function TeamBonusCard({ entry }: { entry: TeamBonusEntry }) {
             <li key={p.id} className="flex items-center gap-2">
               <span className="min-w-0 flex-1 truncate text-slate-200">
                 {p.name}
-                <span className="ml-1.5 text-[10px] uppercase text-slate-500">{p.position}</span>
+                <span className="ml-1.5 text-xs text-slate-500">{p.position}</span>
               </span>
               <span className="shrink-0 font-semibold text-slate-100 tabular-nums">{p.bonus}</span>
             </li>

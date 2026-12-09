@@ -17,7 +17,11 @@ import type { Player } from '../../types/player';
 import { PositionBadge } from '../common/PositionBadge';
 import { FixtureChip, type FocusMode } from '../players/FixtureChip';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
-import { minutesSecurity } from '../../utils/minutes';
+import { MinutesChip } from '../common/MinutesChip';
+import { FormBadge } from '../common/FormBadge';
+import { HeaderCell, TABLE_FRAME, TABLE_HEAD, TABLE_ROW, TABLE_FOOT } from '../ui/DataTable';
+import { controlClass } from '../ui/controlStyles';
+import { Chevron } from '../ui/Chevron';
 
 const ch = createColumnHelper<Team>();
 
@@ -51,21 +55,6 @@ function toFixture(tf: Team['fixtures'][number]) {
   return tf as { gw: number; opp: string; ha: 'H' | 'A'; difficulty: 1 | 2 | 3 | 4 | 5; kickoff: string; xg: number | null; cs_pct: number | null };
 }
 
-function FormBadge({ value, invert = false }: { value: number; invert?: boolean }) {
-  const good = invert ? value < 1.0 : value >= 2.5;
-  const mid  = invert ? value < 1.8 : value >= 1.5;
-  let color: string;
-  let label: string;
-  if (good)      { color = 'bg-emerald-400/20 text-emerald-400 ring-emerald-400/30'; label = '▲'; }
-  else if (mid)  { color = 'bg-amber-400/20 text-amber-400 ring-amber-400/30';       label = '●'; }
-  else           { color = 'bg-red-400/20 text-red-400 ring-red-400/30';              label = '▼'; }
-  return (
-    <span className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-xs font-semibold ring-1 tabular-nums ${color}`}>
-      {label} {value.toFixed(1)}
-    </span>
-  );
-}
-
 const posOrder: Record<string, number> = { GK: 0, DEF: 1, MID: 2, FWD: 3 };
 
 function inFormPlayers(players: Player[], teamId: string): Player[] {
@@ -75,8 +64,8 @@ function inFormPlayers(players: Player[], teamId: string): Player[] {
 }
 
 const FOCUS_OPTIONS: { label: string; value: FocusMode }[] = [
-  { label: '⚔ Attack',  value: 'attack'  },
-  { label: '🛡 Defense', value: 'defense' },
+  { label: 'Attack',  value: 'attack'  },
+  { label: 'Defense', value: 'defense' },
   { label: 'Overall',   value: 'overall' },
 ];
 
@@ -171,25 +160,14 @@ export function TeamFormTable({ teams, players, focusMode, window, currentGw, on
       )}
 
       {isDesktop && (
-      <div className="overflow-x-auto rounded-lg border border-slate-700/50 bg-slate-800/50">
+      <div className={TABLE_FRAME}>
         <table className="min-w-full text-left">
-          <thead className="bg-slate-700/40 border-b border-slate-700/50">
+          <thead className={TABLE_HEAD}>
             {table.getHeaderGroups().map(hg => (
               <tr key={hg.id}>
-                {hg.headers.map(header => {
-                  const canSort = header.column.getCanSort();
-                  const sorted  = header.column.getIsSorted();
-                  return (
-                    <th
-                      key={header.id}
-                      className={`px-3 py-2 text-xs font-semibold text-slate-400 uppercase tracking-wide select-none ${canSort ? 'cursor-pointer hover:text-slate-200' : ''}`}
-                      onClick={canSort ? header.column.getToggleSortingHandler() : undefined}
-                    >
-                      {flexRender(header.column.columnDef.header, header.getContext())}
-                      {sorted === 'asc' ? ' ↑' : sorted === 'desc' ? ' ↓' : ''}
-                    </th>
-                  );
-                })}
+                {hg.headers.map(header => (
+                  <HeaderCell key={header.id} header={header} />
+                ))}
               </tr>
             ))}
           </thead>
@@ -201,17 +179,17 @@ export function TeamFormTable({ teams, players, focusMode, window, currentGw, on
 
               return (
                 <React.Fragment key={row.id}>
-                  <tr className="border-b border-slate-700/50 hover:bg-slate-700/30 transition-colors">
+                  <tr className={TABLE_ROW}>
                     {row.getVisibleCells().map(cell => {
                       if (cell.column.id === 'expand') {
                         return (
                           <td key={cell.id} className="px-3 py-2 w-8">
                             <button
                               onClick={() => toggle(team.id)}
-                              className="text-slate-500 hover:text-slate-200 text-sm leading-none"
+                              className="rounded p-1 text-slate-400 hov:text-white focus:outline-none foc:outline foc:outline-2 foc:outline-accent-ring"
                               aria-label={isExpanded ? 'Collapse' : 'Expand'}
                             >
-                              {isExpanded ? '▼' : '▶'}
+                              <Chevron open={isExpanded} />
                             </button>
                           </td>
                         );
@@ -284,18 +262,17 @@ export function TeamFormTable({ teams, players, focusMode, window, currentGw, on
                         ) : (
                           <table className="w-full text-xs">
                             <thead>
-                              <tr className="text-slate-500 uppercase tracking-wide">
-                                <th className="text-left pb-1 pr-4">Player</th>
-                                <th className="text-left pb-1 pr-4">Pos</th>
-                                <th className="text-right pb-1 pr-4">Price</th>
-                                <th className="text-right pb-1 pr-4">Form</th>
-                                <th className="text-left pb-1 pr-4">Minutes</th>
-                                <th className="text-right pb-1">Global %</th>
+                              <tr className="text-slate-500">
+                                <th className="text-left font-medium pb-1 pr-4">Player</th>
+                                <th className="text-left font-medium pb-1 pr-4">Pos</th>
+                                <th className="text-right font-medium pb-1 pr-4">Price</th>
+                                <th className="text-right font-medium pb-1 pr-4">Form</th>
+                                <th className="text-left font-medium pb-1 pr-4">Minutes</th>
+                                <th className="text-right font-medium pb-1">Global %</th>
                               </tr>
                             </thead>
                             <tbody>
                               {teamPlayers.map(p => {
-                                const ms = minutesSecurity(p);
                                 return (
                                 <tr key={p.id} className="text-slate-300">
                                   <td className="pr-4 py-0.5">{p.name}</td>
@@ -305,9 +282,7 @@ export function TeamFormTable({ teams, players, focusMode, window, currentGw, on
                                   <td className="pr-4 py-0.5 text-right tabular-nums">£{p.price.toFixed(1)}m</td>
                                   <td className="pr-4 py-0.5 text-right tabular-nums">{p.form.toFixed(1)}</td>
                                   <td className="pr-4 py-0.5">
-                                    <span className={`rounded px-1.5 py-0.5 text-[10px] font-semibold ${ms.bg} ${ms.text}`} title={ms.title}>
-                                      {ms.label}
-                                    </span>
+                                    <MinutesChip player={p} />
                                   </td>
                                   <td className="py-0.5 text-right tabular-nums">{p.global_ownership.toFixed(1)}%</td>
                                 </tr>
@@ -324,7 +299,7 @@ export function TeamFormTable({ teams, players, focusMode, window, currentGw, on
             })}
           </tbody>
         </table>
-        <div className="px-4 py-2 text-xs text-slate-500 border-t border-slate-700/50">
+        <div className={TABLE_FOOT}>
           {teams.length} teams
         </div>
       </div>
@@ -352,7 +327,7 @@ function MobileTeamSortBar({
         id="team-sort"
         value={current.id}
         onChange={e => setSorting([{ id: e.target.value, desc: e.target.value !== 'name' }])}
-        className="flex-1 rounded-md border border-slate-600 bg-slate-700/50 px-2 py-1.5 text-sm text-slate-100 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+        className={`flex-1 ${controlClass()}`}
       >
         {options.map(o => (
           <option key={o.id} value={o.id}>{o.label}</option>
@@ -399,17 +374,17 @@ function MobileTeamCards({
           const isExpanded = expanded.has(team.id);
           const teamPlayers = inFormPlayers(players, team.id);
           return (
-            <div key={team.id} className="rounded-lg border border-slate-700/50 bg-slate-800/50">
+            <div key={team.id} className="rounded-lg border border-line bg-surface">
               <button
                 type="button"
                 onClick={() => onToggle(team.id)}
                 aria-expanded={isExpanded}
-                className="w-full px-3 py-2 text-left focus:outline-none focus:ring-1 focus:ring-inset focus:ring-indigo-500 rounded-lg"
+                className="w-full rounded-lg px-3 py-2 text-left transition-colors hov:bg-surface-raised/60 focus:outline-none foc:outline foc:outline-2 foc:-outline-offset-2 foc:outline-accent-ring"
               >
                 {/* Line 1 — name + overall form */}
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-1.5 min-w-0">
-                    <span className="text-slate-500 text-xs leading-none">{isExpanded ? '▼' : '▶'}</span>
+                    <span className="text-slate-500 text-xs leading-none"><Chevron open={isExpanded} /></span>
                     <TeamBadge name={team.name} code={team.short_name} size="sm" />
                     <span className="text-sm font-semibold text-slate-100 truncate">{team.name}</span>
                   </div>
@@ -451,21 +426,18 @@ function MobileTeamCards({
               </button>
 
               {isExpanded && (
-                <div className="border-t border-slate-700/50 px-3 py-2">
+                <div className="border-t border-line px-3 py-2">
                   {teamPlayers.length === 0 ? (
                     <InlineEmpty>No player data yet.</InlineEmpty>
                   ) : (
-                    <ul className="divide-y divide-slate-700/40">
+                    <ul className="divide-y divide-line">
                       {teamPlayers.map(p => {
-                        const ms = minutesSecurity(p);
                         return (
                           <li key={p.id} className="py-1.5 text-xs">
                             <div className="flex items-center gap-2">
                               <PositionBadge position={p.position} />
                               <span className="text-slate-200 truncate flex-1">{p.name}</span>
-                              <span className={`rounded px-1.5 py-0.5 text-[10px] font-semibold whitespace-nowrap ${ms.bg} ${ms.text}`} title={ms.title}>
-                                {ms.label}
-                              </span>
+                              <MinutesChip player={p} />
                             </div>
                             <div className="mt-0.5 flex items-center justify-end gap-3 tabular-nums text-slate-400">
                               <span>£{p.price.toFixed(1)}m</span>

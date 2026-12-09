@@ -17,10 +17,10 @@ import { PlayerPeekCard } from './PlayerPeekCard';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
 
 const POS_COLORS: Record<string, string> = {
-  GK:  '#34d399', // emerald — matches PositionBadge
-  DEF: '#60a5fa', // blue
-  MID: '#a78bfa', // purple
-  FWD: '#f87171', // red
+  GK:  'var(--pos-gk)', // matches PositionBadge
+  DEF: 'var(--pos-def)', // blue
+  MID: 'var(--pos-mid)', // purple
+  FWD: 'var(--pos-fwd)', // red
 };
 
 function computeAvgFdr(player: Player): number {
@@ -45,8 +45,8 @@ function dotRadius(ownership: number): number {
   return rMin + Math.min(ownership / clamp, 1) * (rMax - rMin);
 }
 
-const MUST_HAVE_COLOR = '#fbbf24'; // amber
-const WATCHLIST_COLOR = '#22d3ee'; // cyan
+const MUST_HAVE_COLOR = 'var(--mark-must-have)';
+const WATCHLIST_COLOR = 'var(--mark-watchlist)';
 
 // Diamond (gem) path centered on (cx, cy), sized to visually match a dot of radius r
 function gemPath(cx: number, cy: number, r: number): string {
@@ -183,26 +183,26 @@ export function ScatterPlot({ players, xAxis, yAxis, onPlayerClick }: Props) {
 
       <ResponsiveContainer width="100%" height={520}>
         <ScatterChart margin={{ top: 10, right: 20, bottom: 20, left: 10 }}>
-          <CartesianGrid strokeDasharray="3 3" stroke="#334155" />
+          <CartesianGrid strokeDasharray="3 3" stroke="var(--chart-grid)" />
           <XAxis
             dataKey="x"
             type="number"
             name={xAxis}
             domain={['auto', 'auto']}
-            tick={{ fontSize: 11, fill: '#94a3b8' }}
-            stroke="#475569"
+            tick={{ fontSize: 12, fill: 'var(--chart-muted)' }}
+            stroke="var(--chart-axis)"
           />
           <YAxis
             dataKey="y"
             type="number"
             name={yAxis}
             domain={['auto', 'auto']}
-            tick={{ fontSize: 11, fill: '#94a3b8' }}
-            stroke="#475569"
+            tick={{ fontSize: 12, fill: 'var(--chart-muted)' }}
+            stroke="var(--chart-axis)"
           />
           {/* Floating tooltip on hover-capable devices only; mobile uses the docked peek card */}
           {!isMobile && (
-            <Tooltip content={<CustomTooltip />} cursor={{ strokeDasharray: '3 3', stroke: '#64748b' }} />
+            <Tooltip content={<CustomTooltip />} cursor={{ strokeDasharray: '3 3', stroke: 'var(--chart-faint)' }} />
           )}
 
           {/* Differential zone overlay — high form, low ownership quadrant */}
@@ -212,12 +212,12 @@ export function ScatterPlot({ players, xAxis, yAxis, onPlayerClick }: Props) {
               x2={zoneX2}
               y1={zoneY1}
               y2={zoneY2}
-              fill="#34d399"
+              fill="var(--mark-diff-zone)"
               fillOpacity={0.07}
-              stroke="#34d399"
+              stroke="var(--mark-diff-zone)"
               strokeOpacity={0.3}
               strokeDasharray="4 4"
-              label={{ value: 'Differential zone', position: 'insideTopRight', fontSize: 10, fill: '#34d399', opacity: 0.7 }}
+              label={{ value: 'Differential zone', position: 'insideTopRight', fontSize: 12, fill: 'var(--mark-diff-zone)', opacity: 0.7 }}
             />
           )}
 
@@ -268,7 +268,7 @@ export function ScatterPlot({ players, xAxis, yAxis, onPlayerClick }: Props) {
                     r={payload.r}
                     fill={POS_COLORS[pos]}
                     fillOpacity={0.8}
-                    stroke="#1e293b"
+                    stroke="var(--chart-surface)"
                     strokeWidth={1.5}
                     {...interactive}
                   />

@@ -1,11 +1,12 @@
 import type { Player } from '../../types/player';
+import { Chip, type ChipTone } from '../ui/Chip';
 
 export type SetPieceDuty = 'penalties' | 'freekicks' | 'corners';
 
-export const DUTY_META: Record<SetPieceDuty, { code: string; label: string; colorClasses: string }> = {
-  penalties: { code: 'PEN', label: 'Penalty taker',                     colorClasses: 'text-amber-300 bg-amber-400/10' },
-  freekicks: { code: 'FK',  label: 'Direct free-kick taker',           colorClasses: 'text-sky-300 bg-sky-400/10' },
-  corners:   { code: 'CK',  label: 'Corner & indirect free-kick taker', colorClasses: 'text-violet-300 bg-violet-400/10' },
+export const DUTY_META: Record<SetPieceDuty, { code: string; label: string; tone: ChipTone }> = {
+  penalties: { code: 'PEN', label: 'Penalty taker',                     tone: 'warn' },
+  freekicks: { code: 'FK',  label: 'Direct free-kick taker',           tone: 'info' },
+  corners:   { code: 'CK',  label: 'Corner & indirect free-kick taker', tone: 'neutral' },
 };
 
 /** The player's duties in display order, only where a rank is assigned. */
@@ -26,15 +27,12 @@ export function setPieceDuties(player: Player): { duty: SetPieceDuty; order: num
  * are dimmed so first-choice duties stand out at a glance.
  */
 export function SetPieceBadge({ duty, order }: { duty: SetPieceDuty; order: number }) {
-  const { code, label, colorClasses } = DUTY_META[duty];
+  const { code, label, tone } = DUTY_META[duty];
   return (
-    <span
-      title={`${label} #${order} in team`}
-      className={`flex shrink-0 items-center rounded px-1 py-px text-[10px] font-bold tabular-nums ${colorClasses} ${order > 1 ? 'opacity-50' : ''}`}
-    >
+    <Chip tone={tone} dim={order > 1} title={`${label} #${order} in team`}>
       {code}
       {order > 1 && order}
-    </span>
+    </Chip>
   );
 }
 

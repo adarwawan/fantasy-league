@@ -1,4 +1,5 @@
 import type { Player } from '../types/player';
+import type { ChipTone } from '../components/ui/Chip';
 
 // Minutes security answers "will this player actually be on the pitch?" from
 // recent start history, with the current availability status taking precedence:
@@ -12,21 +13,21 @@ export type MinutesTone = 'nailed' | 'rotation' | 'bench' | 'doubt' | 'out' | 'u
 export interface MinutesSecurity {
   tone:  MinutesTone;
   label: string;
-  bg:    string;
-  text:  string;
+  /** Chip colour for this tone: good = nailed, warn = rotation or doubt, bad = bench risk. */
+  chip:  ChipTone;
   title: string;
 }
 
 const NAILED_CUTOFF   = 0.8;
 const ROTATION_CUTOFF = 0.5;
 
-const TONE_STYLES: Record<MinutesTone, { bg: string; text: string }> = {
-  nailed:   { bg: 'bg-emerald-500/15', text: 'text-emerald-300' },
-  rotation: { bg: 'bg-amber-500/15',   text: 'text-amber-300'   },
-  bench:    { bg: 'bg-red-500/15',     text: 'text-red-300'     },
-  doubt:    { bg: 'bg-amber-500/15',   text: 'text-amber-300'   },
-  out:      { bg: 'bg-slate-600/40',   text: 'text-slate-300'   },
-  unknown:  { bg: 'bg-slate-700/40',   text: 'text-slate-500'   },
+const TONE_CHIP: Record<MinutesTone, ChipTone> = {
+  nailed:   'good',
+  rotation: 'warn',
+  bench:    'bad',
+  doubt:    'warn',
+  out:      'neutral',
+  unknown:  'neutral',
 };
 
 export function minutesSecurity(player: Player): MinutesSecurity {
@@ -34,7 +35,7 @@ export function minutesSecurity(player: Player): MinutesSecurity {
   const startsNote = pct === null ? 'no recent minutes data' : `${pct}% of starts`;
 
   const build = (tone: MinutesTone, label: string, title: string): MinutesSecurity => ({
-    tone, label, title, ...TONE_STYLES[tone],
+    tone, label, title, chip: TONE_CHIP[tone],
   });
 
   // Availability status overrides start history.

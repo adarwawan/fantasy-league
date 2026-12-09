@@ -16,6 +16,11 @@ export default {
           hover:   '#6366f1', // indigo-500
           ring:    '#6366f1', // focus ring
         },
+        // Status colours: the emerald-400 and red-400 the app already used for good and bad.
+        ok:   '#34d399',
+        bad:  '#f87171',
+        warn: '#fbbf24', // amber-400: needs a decision (rotation, doubt)
+        info: '#38bdf8', // sky-400: a measured reading
         pos: {
           gk:  '#34d399', // emerald-400
           def: '#60a5fa', // blue-400
@@ -25,5 +30,13 @@ export default {
       },
     },
   },
-  plugins: [],
+  plugins: [
+    // State variants that also match a forcing class, so the /ui preview page can show
+    // hover, focus and active without a pointer: `hov:` = :hover or .is-hover, and so on.
+    ({ addVariant }) => {
+      addVariant('hov', ['&:hover', '&.is-hover']);
+      addVariant('foc', ['&:focus-visible', '&.is-focus']);
+      addVariant('act', ['&:active', '&.is-active']);
+    },
+  ],
 }
