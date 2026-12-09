@@ -25,7 +25,7 @@ interface Props<T extends string> {
   optionClassName?: string;
 }
 
-const SIZE = { sm: 'h-7 px-2.5 text-xs', md: 'h-9 px-3 text-sm' } as const;
+const SIZE = { sm: 'h-7 px-2.5 text-xs', md: 'h-9 px-2.5 text-sm sm:px-3' } as const;
 
 const EDGE: Record<ControlStatus | 'none', string> = {
   none:    'border-line',
@@ -45,7 +45,7 @@ export function SegmentedControl<T extends string>({
       role="group"
       aria-label={label}
       aria-busy={loading || undefined}
-      className={`inline-flex overflow-hidden rounded-md border bg-surface aria-busy:opacity-70 ${EDGE[status ?? 'none']}`}
+      className={`inline-flex max-w-full overflow-x-auto rounded-md border bg-surface aria-busy:opacity-70 ${EDGE[status ?? 'none']}`}
     >
       {options.map((o, i) => {
         const active = o.value === value;
@@ -58,7 +58,7 @@ export function SegmentedControl<T extends string>({
             disabled={off}
             title={o.title}
             onClick={() => { if (!loading) onChange(o.value); }}
-            className={`${SIZE[size]} font-medium transition-colors focus:outline-none foc:outline foc:outline-2 foc:-outline-offset-2 foc:outline-accent-ring disabled:cursor-not-allowed disabled:opacity-40 ${loading ? 'cursor-progress' : ''} ${
+            className={`${SIZE[size]} shrink-0 whitespace-nowrap font-medium transition-colors focus:outline-none foc:outline foc:outline-2 foc:-outline-offset-2 foc:outline-accent-ring disabled:cursor-not-allowed disabled:opacity-40 ${loading ? 'cursor-progress' : ''} ${
               i > 0 ? 'border-l border-line' : ''
             } ${
               active
