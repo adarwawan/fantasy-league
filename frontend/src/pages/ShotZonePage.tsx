@@ -127,42 +127,55 @@ export function ShotZonePage() {
       )}
 
       {detail && (
-        <>
-          <div className="mb-4">
-            <ZoneDiagram totals={zoneTotals} activeTab={zoneTab} onSelect={setZoneTab} />
-          </div>
-
-          {mode === 'taken' && (
-            <FilterBar>
-              <Field label="Search player" htmlFor="shotzone-search">
-                <SearchInput id="shotzone-search" value={search} onChange={setSearch} placeholder="e.g. Salah" />
-              </Field>
-              <Field label="Min shots" htmlFor="shotzone-min">
-                <Select
-                  id="shotzone-min"
-                  value={minShots}
-                  onChange={(v) => setMinShots(Number(v))}
-                  options={[
-                    { value: 0, label: 'Any' },
-                    { value: 3, label: '3+' },
-                    { value: 5, label: '5+' },
-                  ]}
-                />
-              </Field>
-            </FilterBar>
-          )}
-
-          <Card variant="panel">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)] lg:items-start">
+          <Card variant="panel" className="!p-4 sm:!p-5">
             {team && (
-              <div className="flex items-center gap-3 mb-5">
+              <div className="mb-4 flex items-center gap-3">
                 <TeamBadge name={team} size="lg" />
-                <div className="min-w-0">
-                  <h2 className="text-lg font-bold text-slate-100 leading-tight">{team}</h2>
-                  <p className="text-xs text-slate-500">
-                    {mode === 'conceded' ? 'Conceded, ' : ''}{zoneLabel(zoneTab)}, observed over the last {detail.window_matches} matches
+                <div className="min-w-0 flex-1">
+                  <h2 className="truncate text-lg font-bold leading-tight text-slate-100">{team}</h2>
+                  <p className="text-xs text-slate-400">
+                    {mode === 'conceded' ? 'Shots conceded, as the attackers saw the pitch' : 'Shots taken'}, last {detail.window_matches} matches
                   </p>
                 </div>
+                <SegmentedControl
+                  label="Zone filter"
+                  size="sm"
+                  value={zoneTab === 'overall' ? 'overall' : null}
+                  onChange={setZoneTab}
+                  options={[{ value: 'overall', label: 'Overall' }]}
+                />
               </div>
+            )}
+            <ZoneDiagram totals={zoneTotals} activeTab={zoneTab} onSelect={setZoneTab} />
+          </Card>
+
+          <Card variant="panel">
+            <div className="mb-4">
+              <h3 className="text-base font-semibold text-slate-100">{zoneHeading(zoneTab, mode)}</h3>
+              <p className="text-xs text-slate-400">
+                {mode === 'conceded' ? 'Conceded, ' : ''}{zoneLabel(zoneTab)}{mode === 'conceded' ? defenceSide(zoneTab) : ''}, observed over the last {detail.window_matches} matches
+              </p>
+            </div>
+
+            {mode === 'taken' && (
+              <FilterBar>
+                <Field label="Search player" htmlFor="shotzone-search">
+                  <SearchInput id="shotzone-search" value={search} onChange={setSearch} placeholder="e.g. Salah" />
+                </Field>
+                <Field label="Min shots" htmlFor="shotzone-min">
+                  <Select
+                    id="shotzone-min"
+                    value={minShots}
+                    onChange={(v) => setMinShots(Number(v))}
+                    options={[
+                      { value: 0, label: 'Any' },
+                      { value: 3, label: '3+' },
+                      { value: 5, label: '5+' },
+                    ]}
+                  />
+                </Field>
+              </FilterBar>
             )}
 
             {mode === 'taken' ? (
@@ -171,18 +184,31 @@ export function ShotZonePage() {
               <ConcededStats totals={detail.conceded[zoneTab]} />
             )}
           </Card>
-        </>
+        </div>
       )}
     </div>
   );
 }
 
+function zoneHeading(tab: ZoneTab, mode: Mode): string {
+  if (mode === 'conceded') return tab === 'overall' ? 'Where they concede' : 'Conceded from this zone';
+  return tab === 'overall' ? 'Top shooters' : 'Top shooters from this zone';
+}
+
 function zoneLabel(tab: ZoneTab): string {
   switch (tab) {
     case 'overall': return 'overall';
-    case 'center':  return 'center inside box';
-    case 'left':    return 'left flank';
-    case 'right':   return 'right flank';
-    case 'outside': return 'outside box';
+    case 'center':  return 'close to goal, center';
+    case 'left':    return 'close to goal, right';
+    case 'right':   return 'close to goal, left';
+    case 'outside': return 'further out';
   }
+}
+
+// Conceded zones keep the attackers' frame (same events as shots taken), so the attackers' right
+// is the defending team's left side.
+function defenceSide(tab: ZoneTab): string {
+  if (tab === 'left') return " (the defence's left side)";
+  if (tab === 'right') return " (the defence's right side)";
+  return '';
 }
