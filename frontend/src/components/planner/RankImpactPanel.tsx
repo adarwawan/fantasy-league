@@ -62,7 +62,7 @@ export function RankImpactPanel({ game, multiplierById, basePlayers, baseTopN, o
       <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
         <div>
           <h2 className="text-sm font-semibold text-slate-300">Rank impact</h2>
-          <p className="text-[11px] text-slate-500">
+          <p className="text-xs text-slate-500">
             Your squad vs managers near the top: % = your share minus the tier's ({tierLabel} ownership, and Top {EO_TIER.toLocaleString()} EO where your bench counts 0% and your captain 200%).
           </p>
         </div>
@@ -141,10 +141,10 @@ function ImpactCard({
     <div className="rounded-lg border border-slate-700/50 bg-slate-800/40">
       <div className="border-b border-slate-700/50 px-4 py-2.5">
         <h3 className="text-sm font-semibold text-slate-100">
-          {kind === 'differential' ? '🎲' : '⚠️'} {title}
+          {title}
           <span className="ml-1.5 text-xs font-normal text-slate-500 tabular-nums">{rows.length > 0 ? `(${rows.length})` : ''}</span>
         </h3>
-        <p className="mt-0.5 text-[11px] text-slate-500">{hint}</p>
+        <p className="mt-0.5 text-xs text-slate-500">{hint}</p>
       </div>
       <div className="p-3">
         {rows.length === 0 ? (
@@ -185,7 +185,7 @@ function ImpactTile({
         <TeamBadge name={player.team.name} code={player.team.short_name} size="xs" />
         <span className="truncate text-sm font-semibold text-slate-100">{player.name}</span>
       </div>
-      <div className="flex items-center gap-1.5 text-[11px] text-slate-400 tabular-nums">
+      <div className="flex items-center gap-1.5 text-xs text-slate-400 tabular-nums">
         <PositionBadge position={player.position} />
         <span>£{player.price.toFixed(1)}m</span>
         {kind === 'threat' && row.owned && (
@@ -194,9 +194,9 @@ function ImpactTile({
             : <span className="text-amber-400" title="In your XI, but under-owned vs Top-1k EO (captaincy)">owned</span>
         )}
       </div>
-      <div className="text-[11px] text-slate-500 tabular-nums">
+      <div className="text-xs text-slate-500 tabular-nums">
         {last ? <>GW{last.gw} <span className="text-slate-300">{last.points} pts</span></> : 'No recent GW'}
-        {next && <> · next {next.opp} ({next.ha})</>}
+        {next && <>, next {next.opp} ({next.ha})</>}
       </div>
       <DeltaPill label={tierLabel} value={row.topNDelta} kind={kind} />
       <DeltaPill label={eoLabel} value={row.eoDelta} kind={kind} />
@@ -214,7 +214,7 @@ function DeltaPill({ label, value, kind }: { label: string; value: number | null
     : 'bg-slate-700/40 text-slate-400';
   return (
     <div className={`flex items-center justify-between rounded px-1.5 py-0.5 text-xs tabular-nums ${tone}`}>
-      <span className="text-[10px] uppercase tracking-wide opacity-80">{label}</span>
+      <span className="text-xs opacity-80">{label}</span>
       <span className="font-semibold">{value === null ? '—' : formatDelta(value)}</span>
     </div>
   );

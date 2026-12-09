@@ -10,7 +10,6 @@ interface Props {
 export function ErrorState({ what, onRetry }: Props) {
   return (
     <div role="alert" className="flex flex-col items-center gap-3 py-16 text-center">
-      <span className="text-3xl" aria-hidden="true">⚠</span>
       <div>
         <p className="text-sm text-slate-300">Couldn’t load {what}.</p>
         <p className="mt-1 text-xs text-slate-500">Check your connection and try again.</p>

@@ -80,13 +80,13 @@ export function GWContextBar({ game }: { game: string }) {
   return (
     <div className="bg-slate-900/60 border-b border-slate-700/50 px-6 py-1.5 flex items-center gap-6 text-xs">
       <div className="flex items-center gap-1.5">
-        <span className="text-slate-500 uppercase tracking-wide font-medium">GW</span>
+        <span className="text-slate-500 font-medium">GW</span>
         <span className="text-white font-bold text-sm">{gw}</span>
       </div>
 
       {countdown && (
         <div className="flex items-center gap-1.5">
-          <span className="text-slate-500 uppercase tracking-wide font-medium">Deadline</span>
+          <span className="text-slate-500 font-medium">Deadline</span>
           <span className={`font-mono font-medium ${countdown.includes('m') && !countdown.includes('h') && !countdown.includes('d') ? 'text-amber-400' : 'text-emerald-400'}`}>
             {countdown}
           </span>
@@ -97,7 +97,7 @@ export function GWContextBar({ game }: { game: string }) {
         const { label, className } = freshness(cachedAt, now);
         return (
           <div className="flex items-center gap-1.5 ml-auto">
-            <span className="text-slate-500 uppercase tracking-wide font-medium">Updated</span>
+            <span className="text-slate-500 font-medium">Updated</span>
             <span className={`font-mono ${className}`} title={`Last sync ${formatCachedAt(cachedAt)}`}>
               {label}
             </span>

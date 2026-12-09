@@ -61,6 +61,7 @@ Live-network tests (Understat) are skipped by `-short`; run explicitly with `go 
 | `add-page` | a new or substantially changed frontend page |
 | `verify-local` | running the stack and checking a change against real or seeded data |
 | `decision-record` | saving a binding decision or gotcha to `docs/decisions/` |
+| `hallmark` | designing or redesigning UI so it looks designed, not generated (`/hallmark redesign <path>`) |
 | `ship-pr` | branch, commit, push, PR (manual only) |
 
 ## Conventions

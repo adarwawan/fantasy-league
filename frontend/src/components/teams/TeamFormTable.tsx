@@ -18,6 +18,7 @@ import { PositionBadge } from '../common/PositionBadge';
 import { FixtureChip, type FocusMode } from '../players/FixtureChip';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { minutesSecurity } from '../../utils/minutes';
+import { Chevron } from '../ui/Chevron';
 
 const ch = createColumnHelper<Team>();
 
@@ -75,8 +76,8 @@ function inFormPlayers(players: Player[], teamId: string): Player[] {
 }
 
 const FOCUS_OPTIONS: { label: string; value: FocusMode }[] = [
-  { label: '⚔ Attack',  value: 'attack'  },
-  { label: '🛡 Defense', value: 'defense' },
+  { label: 'Attack',  value: 'attack'  },
+  { label: 'Defense', value: 'defense' },
   { label: 'Overall',   value: 'overall' },
 ];
 
@@ -182,7 +183,7 @@ export function TeamFormTable({ teams, players, focusMode, window, currentGw, on
                   return (
                     <th
                       key={header.id}
-                      className={`px-3 py-2 text-xs font-semibold text-slate-400 uppercase tracking-wide select-none ${canSort ? 'cursor-pointer hover:text-slate-200' : ''}`}
+                      className={`px-3 py-2 text-xs font-semibold text-slate-400 select-none ${canSort ? 'cursor-pointer hover:text-slate-200' : ''}`}
                       onClick={canSort ? header.column.getToggleSortingHandler() : undefined}
                     >
                       {flexRender(header.column.columnDef.header, header.getContext())}
@@ -211,7 +212,7 @@ export function TeamFormTable({ teams, players, focusMode, window, currentGw, on
                               className="text-slate-500 hover:text-slate-200 text-sm leading-none"
                               aria-label={isExpanded ? 'Collapse' : 'Expand'}
                             >
-                              {isExpanded ? '▼' : '▶'}
+                              <Chevron open={isExpanded} />
                             </button>
                           </td>
                         );
@@ -284,13 +285,13 @@ export function TeamFormTable({ teams, players, focusMode, window, currentGw, on
                         ) : (
                           <table className="w-full text-xs">
                             <thead>
-                              <tr className="text-slate-500 uppercase tracking-wide">
-                                <th className="text-left pb-1 pr-4">Player</th>
-                                <th className="text-left pb-1 pr-4">Pos</th>
-                                <th className="text-right pb-1 pr-4">Price</th>
-                                <th className="text-right pb-1 pr-4">Form</th>
-                                <th className="text-left pb-1 pr-4">Minutes</th>
-                                <th className="text-right pb-1">Global %</th>
+                              <tr className="text-slate-500">
+                                <th className="text-left font-medium pb-1 pr-4">Player</th>
+                                <th className="text-left font-medium pb-1 pr-4">Pos</th>
+                                <th className="text-right font-medium pb-1 pr-4">Price</th>
+                                <th className="text-right font-medium pb-1 pr-4">Form</th>
+                                <th className="text-left font-medium pb-1 pr-4">Minutes</th>
+                                <th className="text-right font-medium pb-1">Global %</th>
                               </tr>
                             </thead>
                             <tbody>
@@ -305,7 +306,7 @@ export function TeamFormTable({ teams, players, focusMode, window, currentGw, on
                                   <td className="pr-4 py-0.5 text-right tabular-nums">£{p.price.toFixed(1)}m</td>
                                   <td className="pr-4 py-0.5 text-right tabular-nums">{p.form.toFixed(1)}</td>
                                   <td className="pr-4 py-0.5">
-                                    <span className={`rounded px-1.5 py-0.5 text-[10px] font-semibold ${ms.bg} ${ms.text}`} title={ms.title}>
+                                    <span className={`inline-flex items-center rounded px-1.5 py-0.5 text-xs font-normal ${ms.bg} ${ms.text}`} title={ms.title}>
                                       {ms.label}
                                     </span>
                                   </td>
@@ -409,7 +410,7 @@ function MobileTeamCards({
                 {/* Line 1 — name + overall form */}
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-1.5 min-w-0">
-                    <span className="text-slate-500 text-xs leading-none">{isExpanded ? '▼' : '▶'}</span>
+                    <span className="text-slate-500 text-xs leading-none"><Chevron open={isExpanded} /></span>
                     <TeamBadge name={team.name} code={team.short_name} size="sm" />
                     <span className="text-sm font-semibold text-slate-100 truncate">{team.name}</span>
                   </div>
@@ -463,7 +464,7 @@ function MobileTeamCards({
                             <div className="flex items-center gap-2">
                               <PositionBadge position={p.position} />
                               <span className="text-slate-200 truncate flex-1">{p.name}</span>
-                              <span className={`rounded px-1.5 py-0.5 text-[10px] font-semibold whitespace-nowrap ${ms.bg} ${ms.text}`} title={ms.title}>
+                              <span className={`inline-flex items-center rounded px-1.5 py-0.5 text-xs font-normal whitespace-nowrap ${ms.bg} ${ms.text}`} title={ms.title}>
                                 {ms.label}
                               </span>
                             </div>

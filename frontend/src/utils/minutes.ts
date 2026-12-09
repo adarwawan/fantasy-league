@@ -21,10 +21,10 @@ const NAILED_CUTOFF   = 0.8;
 const ROTATION_CUTOFF = 0.5;
 
 const TONE_STYLES: Record<MinutesTone, { bg: string; text: string }> = {
-  nailed:   { bg: 'bg-emerald-500/15', text: 'text-emerald-300' },
-  rotation: { bg: 'bg-amber-500/15',   text: 'text-amber-300'   },
-  bench:    { bg: 'bg-red-500/15',     text: 'text-red-300'     },
-  doubt:    { bg: 'bg-amber-500/15',   text: 'text-amber-300'   },
+  nailed:   { bg: 'bg-emerald-500/10', text: 'text-emerald-300' },
+  rotation: { bg: 'bg-amber-500/10',   text: 'text-amber-300'   },
+  bench:    { bg: 'bg-red-500/10',     text: 'text-red-300'     },
+  doubt:    { bg: 'bg-amber-500/10',   text: 'text-amber-300'   },
   out:      { bg: 'bg-slate-600/40',   text: 'text-slate-300'   },
   unknown:  { bg: 'bg-slate-700/40',   text: 'text-slate-500'   },
 };

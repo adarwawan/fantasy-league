@@ -115,7 +115,7 @@ export function ShotZonePage() {
             options={teams.map((t) => {
               const tot = totalByTeam.get(t);
               const n = tot ? (mode === 'taken' ? tot.taken : tot.conceded) : undefined;
-              return { value: t, label: n === undefined ? t : `${t} · ${n}` };
+              return { value: t, label: n === undefined ? t : `${t} (${n})` };
             })}
           />
         </Field>
@@ -159,7 +159,7 @@ export function ShotZonePage() {
                 <div className="min-w-0">
                   <h2 className="text-lg font-bold text-slate-100 leading-tight">{team}</h2>
                   <p className="text-xs text-slate-500">
-                    {mode === 'conceded' ? 'conceded · ' : ''}{zoneLabel(zoneTab)} · observed · last {detail.window_matches} matches
+                    {mode === 'conceded' ? 'Conceded, ' : ''}{zoneLabel(zoneTab)}, observed over the last {detail.window_matches} matches
                   </p>
                 </div>
               </div>

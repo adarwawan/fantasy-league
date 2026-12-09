@@ -30,7 +30,7 @@ export function SetPieceBadge({ duty, order }: { duty: SetPieceDuty; order: numb
   return (
     <span
       title={`${label} #${order} in team`}
-      className={`flex shrink-0 items-center rounded px-1 py-px text-[10px] font-bold tabular-nums ${colorClasses} ${order > 1 ? 'opacity-50' : ''}`}
+      className={`flex shrink-0 items-center rounded px-1 py-px text-xs font-bold tabular-nums ${colorClasses} ${order > 1 ? 'opacity-50' : ''}`}
     >
       {code}
       {order > 1 && order}

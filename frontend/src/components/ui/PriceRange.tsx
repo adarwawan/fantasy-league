@@ -34,7 +34,7 @@ export function PriceRange({
         onKeyDown={commitKey(onMinCommit)}
         aria-label="Minimum price" className={INPUT}
       />
-      <span className="text-xs text-slate-500">–</span>
+      <span className="text-xs text-slate-500" aria-hidden="true">to</span>
       <input
         type="number" step={step} min={minBound} max={maxBound}
         value={max} placeholder={placeholders?.max}

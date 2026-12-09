@@ -300,8 +300,8 @@ export function PlannerPage() {
             </Button>
             {entryError && <span className="text-xs text-red-400">{entryError}</span>}
           </div>
-          <p className="mt-1.5 text-[11px] text-slate-500">
-            Loads your latest squad, team value and bank. Sell prices default to list price — adjust any that differ below.
+          <p className="mt-1.5 text-xs text-slate-500">
+            Loads your latest squad, team value and bank. Sell prices default to list price. Adjust any that differ below.
           </p>
         </div>
       )}
@@ -309,7 +309,7 @@ export function PlannerPage() {
       {/* Budget summary */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-px bg-slate-700 rounded-lg overflow-hidden border border-slate-700 mb-4">
         <div className="bg-slate-800/80 px-4 py-3">
-          <label htmlFor="team-value" className="block text-[10px] uppercase tracking-wide text-slate-500 mb-1">
+          <label htmlFor="team-value" className="block text-xs text-slate-500 mb-1">
             Team value (£m)
           </label>
           <input
@@ -323,18 +323,18 @@ export function PlannerPage() {
           />
         </div>
         <div className="bg-slate-800/80 px-4 py-3">
-          <p className="text-[10px] uppercase tracking-wide text-slate-500 mb-1">Squad cost</p>
+          <p className="text-xs text-slate-500 mb-1">Squad cost</p>
           <p className="text-lg font-semibold text-slate-100 tabular-nums">£{squadCost.toFixed(1)}m</p>
         </div>
         <div className="bg-slate-800/80 px-4 py-3">
-          <p className="text-[10px] uppercase tracking-wide text-slate-500 mb-1">In the bank</p>
+          <p className="text-xs text-slate-500 mb-1">In the bank</p>
           <p className={`text-lg font-semibold tabular-nums ${bankColor}`}>£{bank.toFixed(1)}m</p>
         </div>
         <div className="bg-slate-800/80 px-4 py-3">
-          <p className="text-[10px] uppercase tracking-wide text-slate-500 mb-1">Squad</p>
+          <p className="text-xs text-slate-500 mb-1">Squad</p>
           <p className="text-lg font-semibold text-slate-100 tabular-nums">{picks.length}/15</p>
-          <p className="text-[10px] text-slate-500 tabular-nums mt-0.5">
-            {POSITION_ORDER.map(pos => `${pos} ${posCounts[pos]}/${SQUAD_QUOTA[pos]}`).join(' · ')}
+          <p className="text-xs text-slate-500 tabular-nums mt-0.5">
+            {POSITION_ORDER.map(pos => `${pos} ${posCounts[pos]}/${SQUAD_QUOTA[pos]}`).join(', ')}
           </p>
         </div>
       </div>
@@ -353,8 +353,8 @@ export function PlannerPage() {
         {/* Squad column */}
         <section>
           <h2 className="text-sm font-semibold text-slate-300 mb-1">Your squad</h2>
-          <p className="text-[11px] text-slate-500 mb-3">
-            Set each player's role for the next deadline. Bench counts 0% and captain 200% in the EO side of rank impact.
+          <p className="text-xs text-slate-500 mb-3">
+            Set each player’s role for the next deadline. Bench counts 0% and captain 200% in the EO side of rank impact.
           </p>
           {lineupWarning && picks.length > 0 && (
             <p role="status" className="mb-3 rounded-md border border-amber-500/30 bg-amber-500/10 px-3 py-1.5 text-xs text-amber-300">
@@ -398,7 +398,7 @@ export function PlannerPage() {
                                 onChange={r => setRole(player.id, r)}
                                 options={ROLE_OPTIONS}
                               />
-                              <span className="text-[10px] uppercase tracking-wide text-slate-500">Sell price</span>
+                              <span className="text-xs text-slate-500">Sell price</span>
                               <span className="text-slate-400 text-sm">£</span>
                               <input
                                 type="number"
@@ -409,7 +409,7 @@ export function PlannerPage() {
                                 aria-label={`Sell price for ${player.name}`}
                                 className="w-16 px-2 py-1 rounded-md bg-slate-700/50 border border-slate-600 text-sm text-slate-100 text-center tabular-nums focus:outline-none focus:ring-1 focus:ring-indigo-500"
                               />
-                              <span className="text-[11px] text-slate-500 tabular-nums">
+                              <span className="text-xs text-slate-500 tabular-nums">
                                 list £{player.price.toFixed(1)}m
                                 {priceDelta !== 0 && (
                                   <span className={priceDelta > 0 ? 'text-emerald-400' : 'text-red-400'}>
@@ -513,5 +513,5 @@ function lineupProblem(picks: Pick[]): string | null {
     }
   }
   if (!picks.some(p => p.role === 'captain')) problems.push('no captain');
-  return problems.length ? `Lineup: ${problems.join(' · ')}` : null;
+  return problems.length ? `Lineup: ${problems.join(', ')}` : null;
 }

@@ -32,13 +32,13 @@ function SetPieceDuties({ player }: { player: Player }) {
   if (duties.length === 0) return null;
   return (
     <div className="px-4 py-3 border-b border-slate-700">
-      <p className="text-[10px] uppercase tracking-wide text-slate-500 mb-2">Set-piece duties</p>
+      <p className="text-xs text-slate-500 mb-2">Set-piece duties</p>
       <div className="flex flex-col gap-1.5">
         {duties.map(({ duty, order }) => (
           <div key={duty} className="flex items-center gap-2">
             <SetPieceBadge duty={duty} order={order} />
             <span className="text-xs text-slate-300">
-              {DUTY_META[duty].label} — {ordinal(order)} choice
+              {DUTY_META[duty].label}, {ordinal(order)} choice
             </span>
           </div>
         ))}
@@ -64,7 +64,7 @@ function RecentPoints({ points }: { points: GWPoints[] }) {
                 style={{ height: `${Math.max((p.points / max) * 100, 4)}%` }}
               />
             </div>
-            <span className="text-[10px] text-slate-500 tabular-nums">GW{p.gw}</span>
+            <span className="text-xs text-slate-500 tabular-nums">GW{p.gw}</span>
           </div>
         );
       })}
@@ -99,7 +99,7 @@ function MinutesSparkline({ minutes }: { minutes: GWMinutes[] }) {
             <div className="flex h-16 w-full items-end">
               <div className={`w-full rounded-sm ${color}`} style={{ height: `${pct}%` }} />
             </div>
-            <span className="text-[10px] text-slate-500 tabular-nums">
+            <span className="text-xs text-slate-500 tabular-nums">
               {blank ? 'BGW' : `GW${m.gw}`}{m.fixtures === 2 ? ' ×2' : ''}
             </span>
           </div>
@@ -127,13 +127,13 @@ export function PlayerDrawer({ player, teams, currentGw, onClose }: Props) {
     <>
       {/* Backdrop */}
       <div
-        className={`fixed inset-0 z-40 bg-black/50 transition-opacity duration-200 ${player ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}
+        className={`fixed inset-0 z-40 bg-black/50 transition-opacity motion-reduce:transition-none duration-200 ${player ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}
         onClick={onClose}
       />
 
       {/* Drawer */}
       <aside
-        className={`fixed top-0 right-0 z-50 h-full w-80 bg-slate-900 border-l border-slate-700 shadow-2xl flex flex-col transition-transform duration-250 ease-out ${player ? 'translate-x-0' : 'translate-x-full'}`}
+        className={`fixed top-0 right-0 z-50 h-full w-80 bg-slate-900 border-l border-slate-700 shadow-2xl flex flex-col transition-transform motion-reduce:transition-none duration-250 ease-out ${player ? 'translate-x-0' : 'translate-x-full'}`}
         aria-label="Player details"
       >
         {player && (
@@ -151,7 +151,7 @@ export function PlayerDrawer({ player, teams, currentGw, onClose }: Props) {
                       const ms = minutesSecurity(player);
                       return (
                         <span
-                          className={`rounded px-1.5 py-0.5 text-[10px] font-semibold ${ms.bg} ${ms.text}`}
+                          className={`inline-flex items-center rounded px-1.5 py-0.5 text-xs font-normal ${ms.bg} ${ms.text}`}
                           title={ms.title}
                         >
                           {ms.label}
@@ -184,19 +184,19 @@ export function PlayerDrawer({ player, teams, currentGw, onClose }: Props) {
                 { label: 'Top-N %',  value: `${player.top_n_ownership.toFixed(1)}%` },
               ].map(({ label, value }) => (
                 <div key={label} className="bg-slate-800/80 px-4 py-3">
-                  <p className="text-[10px] uppercase tracking-wide text-slate-500">{label}</p>
+                  <p className="text-xs text-slate-500">{label}</p>
                   <p className="text-sm font-semibold text-slate-100 tabular-nums">{value}</p>
                 </div>
               ))}
               <div className="col-span-2 bg-slate-800/80 px-4 py-3">
-                <p className="text-[10px] uppercase tracking-wide text-slate-500">Effective Own % (multiplier-weighted)</p>
+                <p className="text-xs text-slate-500">Effective Own % (multiplier-weighted)</p>
                 <p className="text-sm font-semibold text-slate-100 tabular-nums">{player.effective_ownership.toFixed(1)}%</p>
               </div>
             </div>
 
             {/* Differential */}
             <div className="px-4 py-3 border-b border-slate-700">
-              <p className="text-[10px] uppercase tracking-wide text-slate-500 mb-1">Differential (Top-N − Global)</p>
+              <p className="text-xs text-slate-500 mb-1">Differential (Top-N − Global)</p>
               <p className={`text-lg font-bold tabular-nums ${diffColor}`}>{diffSign}{diff.toFixed(1)}%</p>
               {player.news && (
                 <p className="text-xs text-amber-400 mt-2">{player.news}</p>
@@ -209,7 +209,7 @@ export function PlayerDrawer({ player, teams, currentGw, onClose }: Props) {
             {/* Recent points */}
             {player.recent_points.length > 0 && (
               <div className="px-4 py-3 border-b border-slate-700">
-                <p className="text-[10px] uppercase tracking-wide text-slate-500 mb-3">
+                <p className="text-xs text-slate-500 mb-3">
                   Last {player.recent_points.length} GW points
                 </p>
                 <RecentPoints points={player.recent_points} />
@@ -219,19 +219,19 @@ export function PlayerDrawer({ player, teams, currentGw, onClose }: Props) {
             {/* Minutes security */}
             {player.recent_minutes.length > 0 && (
               <div className="px-4 py-3 border-b border-slate-700">
-                <p className="text-[10px] uppercase tracking-wide text-slate-500 mb-3">
+                <p className="text-xs text-slate-500 mb-3">
                   Last {player.recent_minutes.length} GW minutes
                 </p>
                 <MinutesSparkline minutes={player.recent_minutes} />
                 <div className="mt-3 grid grid-cols-2 gap-px bg-slate-700">
                   <div className="bg-slate-800/80 px-3 py-2">
-                    <p className="text-[10px] uppercase tracking-wide text-slate-500">Start rate</p>
+                    <p className="text-xs text-slate-500">Start rate</p>
                     <p className="text-sm font-semibold text-slate-100 tabular-nums">
                       {player.start_rate === null ? '—' : `${Math.round(player.start_rate * 100)}%`}
                     </p>
                   </div>
                   <div className="bg-slate-800/80 px-3 py-2">
-                    <p className="text-[10px] uppercase tracking-wide text-slate-500">Mins / match</p>
+                    <p className="text-xs text-slate-500">Mins / match</p>
                     <p className="text-sm font-semibold text-slate-100 tabular-nums">{player.avg_minutes}'</p>
                   </div>
                 </div>
@@ -240,7 +240,7 @@ export function PlayerDrawer({ player, teams, currentGw, onClose }: Props) {
 
             {/* Fixture run */}
             <div className="px-4 py-3">
-              <p className="text-[10px] uppercase tracking-wide text-slate-500 mb-3">Fixture run ({player.fixtures.length} GWs)</p>
+              <p className="text-xs text-slate-500 mb-3">Fixture run ({player.fixtures.length} GWs)</p>
               <div className="flex flex-col gap-2">
                 {player.fixtures.map((f, i) => (
                   <div key={i} className="flex items-center justify-between">

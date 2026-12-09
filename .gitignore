@@ -25,3 +25,6 @@ infra/terraform/terraform.tfvars
 
 # Backup
 backup/
+# Hallmark skill run output (screenshots, before/after records)
+.hallmark/
+.claude/skills/hallmark/

@@ -17,7 +17,7 @@ export function StatCard({ card }: Props) {
     <Card>
       <div className="flex items-center justify-between gap-2 mb-2">
         <h3 className="text-sm font-semibold text-slate-100 truncate">{card.label}</h3>
-        <span className="shrink-0 text-[11px] font-medium text-emerald-300 bg-emerald-400/10 rounded px-1.5 py-0.5 tabular-nums">
+        <span className="shrink-0 text-xs font-medium text-emerald-300 bg-emerald-400/10 rounded px-1.5 py-0.5 tabular-nums">
           {card.points}
         </span>
       </div>

@@ -35,7 +35,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         {/* Top bar: logo + game switcher (+ nav on desktop) */}
         <div className="px-4 py-3 flex items-center gap-4">
           <span className="font-bold text-base text-white tracking-tight select-none">
-            ⚽ Fantasy
+            Fantasy
           </span>
           <GameSwitcher />
           {/* Desktop nav — hidden on mobile */}

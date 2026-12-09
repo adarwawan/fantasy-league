@@ -9,7 +9,7 @@ const STYLES: Record<Player['position'], string> = {
 
 export function PositionBadge({ position }: { position: Player['position'] }) {
   return (
-    <span className={`inline-flex items-center px-1.5 py-0.5 rounded text-xs font-bold ring-1 ${STYLES[position]}`}>
+    <span className={`inline-flex items-center px-1.5 py-0.5 rounded text-xs font-normal ring-1 ring-inset ${STYLES[position]}`}>
       {position}
     </span>
   );

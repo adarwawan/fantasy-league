@@ -206,7 +206,7 @@ function VirtualTable({ table, rows, teams, currentGw, onPlayerClick, footer }: 
                 return (
                   <th
                     key={header.id}
-                    className={`px-3 py-2 text-xs font-semibold text-slate-400 uppercase tracking-wide select-none ${canSort ? 'cursor-pointer hover:text-slate-200' : ''}`}
+                    className={`px-3 py-2 text-xs font-semibold text-slate-400 select-none ${canSort ? 'cursor-pointer hover:text-slate-200' : ''}`}
                     onClick={canSort ? header.column.getToggleSortingHandler() : undefined}
                   >
                     {flexRender(header.column.columnDef.header, header.getContext())}

@@ -11,12 +11,12 @@ export function PlayerTooltip({ player, avgFdr }: Props) {
       <div className="font-semibold text-gray-900 mb-1 flex items-center gap-1.5">
         {player.name}
         {player.must_have && (
-          <span className="text-[10px] font-medium text-amber-600 bg-amber-100 rounded px-1 py-px">
+          <span className="text-xs font-medium text-amber-600 bg-amber-100 rounded px-1 py-px">
             ★ Must-have
           </span>
         )}
         {player.watchlist && (
-          <span className="text-[10px] font-medium text-cyan-700 bg-cyan-100 rounded px-1 py-px">
+          <span className="text-xs font-medium text-cyan-700 bg-cyan-100 rounded px-1 py-px">
             ◆ Watchlist
           </span>
         )}
