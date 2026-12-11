@@ -15,7 +15,7 @@ import type { AxisKey } from './AxisSelector';
 import { PlayerTooltip } from './PlayerTooltip';
 import { PlayerPeekCard } from './PlayerPeekCard';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
-import { fixturesInGW, oddsPerFixture } from '../../utils/nextFixture';
+import { fixturesInGW, gameweekOdds } from '../../utils/nextFixture';
 
 const POS_COLORS: Record<string, string> = {
   GK:  'var(--pos-gk)', // matches PositionBadge
@@ -33,8 +33,8 @@ function computeAvgFdr(player: Player): number {
 // ScatterView drops players with no odds before they get here, so the 0 fallback is unreachable.
 function getValue(player: Player, axis: AxisKey, avgFdr: number, nextGW: number | null): number {
   switch (axis) {
-    case 'next_cs_pct':         return oddsPerFixture(fixturesInGW(player, nextGW), 'cs_pct') ?? 0;
-    case 'next_xg':             return oddsPerFixture(fixturesInGW(player, nextGW), 'xg') ?? 0;
+    case 'next_cs_pct':         return gameweekOdds(fixturesInGW(player, nextGW), 'cs_pct') ?? 0;
+    case 'next_xg':             return gameweekOdds(fixturesInGW(player, nextGW), 'xg') ?? 0;
     case 'global_ownership':    return player.global_ownership;
     case 'top_n_ownership':     return player.top_n_ownership;
     case 'effective_ownership': return player.effective_ownership;

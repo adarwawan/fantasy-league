@@ -8,7 +8,7 @@ import { FilterBar } from '../ui/FilterBar';
 import { Field } from '../ui/Field';
 import { PositionFilter, type Position } from '../ui/PositionFilter';
 import { EmptyState } from '../ui/EmptyState';
-import { fixturesInGW, nextGameweek, oddsPerFixture } from '../../utils/nextFixture';
+import { fixturesInGW, nextGameweek, gameweekOdds } from '../../utils/nextFixture';
 import { PriceRange } from '../ui/PriceRange';
 import { ErrorState } from '../ui/ErrorState';
 import { PanelSkeleton } from '../ui/Skeletons';
@@ -89,7 +89,7 @@ export function ScatterView() {
   const filtered = oddsKeys.length === 0 ? visible : visible.filter(p => {
     const fixtures = fixturesInGW(p, nextGW);
     if (!fixtures.length) { blank++; return false; }
-    if (oddsKeys.some(k => oddsPerFixture(fixtures, k) === null)) { unpriced++; return false; }
+    if (oddsKeys.some(k => gameweekOdds(fixtures, k) === null)) { unpriced++; return false; }
     return true;
   });
   const leftOff = [
@@ -111,7 +111,7 @@ export function ScatterView() {
     <>
       <FilterBar summary={[
         `${filtered.length} players`,
-        oddsKeys.length > 0 && nextGW !== null && `GW${nextGW} odds, per fixture`,
+        oddsKeys.length > 0 && nextGW !== null && `GW${nextGW} odds`,
         leftOff && `left off: ${leftOff}`,
         'click a dot to inspect',
       ].filter(Boolean).join(' · ')}>
