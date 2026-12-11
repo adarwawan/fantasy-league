@@ -182,7 +182,7 @@ export function ScatterPlot({ players, xAxis, yAxis, nextGW, onPlayerClick }: Pr
         )}
         {(oddsAxis(xAxis) || oddsAxis(yAxis)) && (
           <div className="flex items-center gap-1.5 text-xs text-slate-500 ml-2 pl-2 border-l border-slate-700">
-            ×2 = double gameweek
+            ×n = matches this gameweek
           </div>
         )}
         <div className="flex items-center gap-1.5 text-xs text-amber-400 ml-2 pl-2 border-l border-slate-700">
@@ -310,12 +310,12 @@ export function ScatterPlot({ players, xAxis, yAxis, nextGW, onPlayerClick }: Pr
                     />
                   );
                 };
-                const double = (oddsAxis(xAxis) || oddsAxis(yAxis)) && payload.nextFixtures.length > 1;
+                const matches = payload.nextFixtures.length;
                 return (
                   <g key={payload.player.id}>
                     {marker()}
-                    {double && (
-                      <text x={cx + payload.r + 2} y={cy + 4} fontSize={11} fill="var(--chart-muted)">×2</text>
+                    {(oddsAxis(xAxis) || oddsAxis(yAxis)) && matches > 1 && (
+                      <text x={cx + payload.r + 2} y={cy + 4} fontSize={11} fill="var(--chart-muted)">×{matches}</text>
                     )}
                   </g>
                 );

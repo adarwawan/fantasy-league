@@ -9,7 +9,7 @@ export const AXIS_OPTIONS: { value: AxisKey; label: string }[] = [
   { value: 'effective_ownership', label: 'Effective Own %' },
   { value: 'form',            label: 'Form' },
   { value: 'avg_fdr',         label: 'Avg FDR (next 3)' },
-  { value: 'next_cs_pct',     label: 'Clean sheet % (next GW)' },
+  { value: 'next_cs_pct',     label: 'Chance of a clean sheet (next GW)' },
   { value: 'next_xg',         label: 'Team xG (next GW)' },
 ];
 
