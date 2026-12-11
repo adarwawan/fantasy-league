@@ -1,4 +1,5 @@
-import type { Player } from '../../types/player';
+import type { Fixture, Player } from '../../types/player';
+import { NextFixtureLines } from './NextFixtureLines';
 
 const POS_COLORS: Record<string, string> = {
   GK:  'var(--pos-gk)',
@@ -10,6 +11,7 @@ const POS_COLORS: Record<string, string> = {
 interface Props {
   player:      Player;
   avgFdr:      number;
+  nextFixtures: Fixture[];
   onDetails:   () => void;
   onClose:     () => void;
 }
@@ -19,7 +21,7 @@ interface Props {
  * so it never covers the dot being inspected (unlike a floating tooltip).
  * Shows a quick peek; "Details" opens the full player drawer.
  */
-export function PlayerPeekCard({ player, avgFdr, onDetails, onClose }: Props) {
+export function PlayerPeekCard({ player, avgFdr, nextFixtures, onDetails, onClose }: Props) {
   return (
     <div
       className="fixed inset-x-0 bottom-0 z-40 sm:hidden"
@@ -68,6 +70,10 @@ export function PlayerPeekCard({ player, avgFdr, onDetails, onClose }: Props) {
           <Stat label="T-N"    value={`${player.top_n_ownership.toFixed(0)}%`} />
           <Stat label="EO"     value={`${player.effective_ownership.toFixed(0)}%`} />
           <Stat label="FDR"    value={avgFdr.toFixed(1)} />
+        </div>
+
+        <div className="mt-2 space-y-0.5 text-xs text-slate-300">
+          <NextFixtureLines fixtures={nextFixtures} />
         </div>
 
         <button
