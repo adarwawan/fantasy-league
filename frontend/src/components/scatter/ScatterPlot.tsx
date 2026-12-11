@@ -10,11 +10,12 @@ import {
   type TooltipProps,
 } from 'recharts';
 import { useState } from 'react';
-import type { Player } from '../../types/player';
+import type { Fixture, Player } from '../../types/player';
 import type { AxisKey } from './AxisSelector';
 import { PlayerTooltip } from './PlayerTooltip';
 import { PlayerPeekCard } from './PlayerPeekCard';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
+import { fixturesInGW, gameweekOdds } from '../../utils/nextFixture';
 
 const POS_COLORS: Record<string, string> = {
   GK:  'var(--pos-gk)', // matches PositionBadge
@@ -29,8 +30,11 @@ function computeAvgFdr(player: Player): number {
   return slice.reduce((s, f) => s + f.difficulty, 0) / slice.length;
 }
 
-function getValue(player: Player, axis: AxisKey, avgFdr: number): number {
+// ScatterView drops players with no odds before they get here, so the 0 fallback is unreachable.
+function getValue(player: Player, axis: AxisKey, avgFdr: number, nextGW: number | null): number {
   switch (axis) {
+    case 'next_cs_pct':         return gameweekOdds(fixturesInGW(player, nextGW), 'cs_pct') ?? 0;
+    case 'next_xg':             return gameweekOdds(fixturesInGW(player, nextGW), 'xg') ?? 0;
     case 'global_ownership':    return player.global_ownership;
     case 'top_n_ownership':     return player.top_n_ownership;
     case 'effective_ownership': return player.effective_ownership;
@@ -74,12 +78,13 @@ interface PlotPoint {
   r:      number;
   player: Player;
   avgFdr: number;
+  nextFixtures: Fixture[];
 }
 
 function CustomTooltip({ active, payload }: TooltipProps<number, string>) {
   if (!active || !payload?.length) return null;
-  const { player, avgFdr } = payload[0].payload as PlotPoint;
-  return <PlayerTooltip player={player} avgFdr={avgFdr} />;
+  const { player, avgFdr, nextFixtures } = payload[0].payload as PlotPoint;
+  return <PlayerTooltip player={player} avgFdr={avgFdr} nextFixtures={nextFixtures} />;
 }
 
 const POSITIONS = ['GK', 'DEF', 'MID', 'FWD'] as const;
@@ -96,10 +101,11 @@ interface Props {
   players:        Player[];
   xAxis:          AxisKey;
   yAxis:          AxisKey;
+  nextGW:         number | null;
   onPlayerClick?: (p: Player) => void;
 }
 
-export function ScatterPlot({ players, xAxis, yAxis, onPlayerClick }: Props) {
+export function ScatterPlot({ players, xAxis, yAxis, nextGW, onPlayerClick }: Props) {
   // On touch/small screens a floating tooltip covers the very dot being
   // inspected, so we dock a peek card to the bottom instead (tap-to-select).
   const isMobile = useMediaQuery('(max-width: 639px)');
@@ -117,8 +123,9 @@ export function ScatterPlot({ players, xAxis, yAxis, onPlayerClick }: Props) {
       .map(p => {
         const avgFdr = computeAvgFdr(p);
         return {
-          x: getValue(p, xAxis, avgFdr),
-          y: getValue(p, yAxis, avgFdr),
+          x: getValue(p, xAxis, avgFdr, nextGW),
+          y: getValue(p, yAxis, avgFdr, nextGW),
+          nextFixtures: fixturesInGW(p, nextGW),
           r: dotRadius(p.global_ownership),
           player: p,
           avgFdr,
@@ -128,12 +135,15 @@ export function ScatterPlot({ players, xAxis, yAxis, onPlayerClick }: Props) {
   }, {} as Record<string, PlotPoint[]>);
 
   const showZone = isDifferentialView(xAxis, yAxis);
+  // Form against an odds axis: high is good on both, so the target is the top right.
+  const oddsAxis = (a: AxisKey) => a === 'next_cs_pct' || a === 'next_xg';
+  const showTarget = (oddsAxis(xAxis) && yAxis === 'form') || (oddsAxis(yAxis) && xAxis === 'form');
 
   // Differential zone: high form + low ownership quadrant
   // Always compute so recharts gets real numbers (never undefined)
   const formIsX = xAxis === 'form';
-  const allX = players.map(p => getValue(p, xAxis, computeAvgFdr(p)));
-  const allY = players.map(p => getValue(p, yAxis, computeAvgFdr(p)));
+  const allX = players.map(p => getValue(p, xAxis, computeAvgFdr(p), nextGW));
+  const allY = players.map(p => getValue(p, yAxis, computeAvgFdr(p), nextGW));
   const minX = allX.length ? Math.min(...allX) : 0;
   const maxX = allX.length ? Math.max(...allX) : 10;
   const minY = allY.length ? Math.min(...allY) : 0;
@@ -162,6 +172,17 @@ export function ScatterPlot({ players, xAxis, yAxis, onPlayerClick }: Props) {
           <div className="flex items-center gap-1.5 text-xs text-emerald-400 ml-2 pl-2 border-l border-slate-700">
             <span className="inline-block w-3 h-3 rounded bg-emerald-400/20 border border-emerald-400/40" />
             Differential zone
+          </div>
+        )}
+        {showTarget && (
+          <div className="flex items-center gap-1.5 text-xs text-emerald-400 ml-2 pl-2 border-l border-slate-700">
+            <span className="inline-block w-3 h-3 rounded bg-emerald-400/20 border border-emerald-400/40" />
+            In form + good odds
+          </div>
+        )}
+        {(oddsAxis(xAxis) || oddsAxis(yAxis)) && (
+          <div className="flex items-center gap-1.5 text-xs text-slate-500 ml-2 pl-2 border-l border-slate-700">
+            ×n = matches this gameweek
           </div>
         )}
         <div className="flex items-center gap-1.5 text-xs text-amber-400 ml-2 pl-2 border-l border-slate-700">
@@ -221,6 +242,20 @@ export function ScatterPlot({ players, xAxis, yAxis, onPlayerClick }: Props) {
             />
           )}
 
+          {showTarget && (
+            <ReferenceArea
+              x1={midX}
+              x2={maxX}
+              y1={midY}
+              y2={maxY}
+              fill="var(--mark-diff-zone)"
+              fillOpacity={0.07}
+              stroke="var(--mark-diff-zone)"
+              strokeOpacity={0.3}
+              strokeDasharray="4 4"
+            />
+          )}
+
           {POSITIONS.map(pos => (
             <Scatter
               key={pos}
@@ -230,48 +265,59 @@ export function ScatterPlot({ players, xAxis, yAxis, onPlayerClick }: Props) {
               fillOpacity={0.8}
               shape={(props: unknown) => {
                 const { cx, cy, payload } = props as { cx: number; cy: number; payload: PlotPoint };
-                const interactive = {
-                  style: onPlayerClick ? { cursor: 'pointer' } : undefined,
-                  onClick: onPlayerClick ? () => handleDotTap(payload) : undefined,
+                const marker = () => {
+                  const interactive = {
+                    style: onPlayerClick ? { cursor: 'pointer' } : undefined,
+                    onClick: onPlayerClick ? () => handleDotTap(payload) : undefined,
+                  };
+                  if (payload.player.must_have) {
+                    return (
+                      <path
+                        key={payload.player.id}
+                        d={starPath(cx, cy, payload.r)}
+                        fill={POS_COLORS[pos]}
+                        fillOpacity={0.95}
+                        stroke={MUST_HAVE_COLOR}
+                        strokeWidth={1.5}
+                        {...interactive}
+                      />
+                    );
+                  }
+                  if (payload.player.watchlist) {
+                    return (
+                      <path
+                        key={payload.player.id}
+                        d={gemPath(cx, cy, payload.r)}
+                        fill={POS_COLORS[pos]}
+                        fillOpacity={0.95}
+                        stroke={WATCHLIST_COLOR}
+                        strokeWidth={1.5}
+                        {...interactive}
+                      />
+                    );
+                  }
+                  return (
+                    <circle
+                      key={payload.player.id}
+                      cx={cx}
+                      cy={cy}
+                      r={payload.r}
+                      fill={POS_COLORS[pos]}
+                      fillOpacity={0.8}
+                      stroke="var(--chart-surface)"
+                      strokeWidth={1.5}
+                      {...interactive}
+                    />
+                  );
                 };
-                if (payload.player.must_have) {
-                  return (
-                    <path
-                      key={payload.player.id}
-                      d={starPath(cx, cy, payload.r)}
-                      fill={POS_COLORS[pos]}
-                      fillOpacity={0.95}
-                      stroke={MUST_HAVE_COLOR}
-                      strokeWidth={1.5}
-                      {...interactive}
-                    />
-                  );
-                }
-                if (payload.player.watchlist) {
-                  return (
-                    <path
-                      key={payload.player.id}
-                      d={gemPath(cx, cy, payload.r)}
-                      fill={POS_COLORS[pos]}
-                      fillOpacity={0.95}
-                      stroke={WATCHLIST_COLOR}
-                      strokeWidth={1.5}
-                      {...interactive}
-                    />
-                  );
-                }
+                const matches = payload.nextFixtures.length;
                 return (
-                  <circle
-                    key={payload.player.id}
-                    cx={cx}
-                    cy={cy}
-                    r={payload.r}
-                    fill={POS_COLORS[pos]}
-                    fillOpacity={0.8}
-                    stroke="var(--chart-surface)"
-                    strokeWidth={1.5}
-                    {...interactive}
-                  />
+                  <g key={payload.player.id}>
+                    {marker()}
+                    {(oddsAxis(xAxis) || oddsAxis(yAxis)) && matches > 1 && (
+                      <text x={cx + payload.r + 2} y={cy + 4} fontSize={11} fill="var(--chart-muted)">×{matches}</text>
+                    )}
+                  </g>
                 );
               }}
             />
@@ -283,6 +329,7 @@ export function ScatterPlot({ players, xAxis, yAxis, onPlayerClick }: Props) {
         <PlayerPeekCard
           player={peek.player}
           avgFdr={peek.avgFdr}
+          nextFixtures={peek.nextFixtures}
           onDetails={() => {
             onPlayerClick?.(peek.player);
             setPeek(null);

@@ -1,11 +1,13 @@
-import type { Player } from '../../types/player';
+import type { Fixture, Player } from '../../types/player';
+import { NextFixtureLines } from './NextFixtureLines';
 
 interface Props {
   player:  Player;
   avgFdr:  number;
+  nextFixtures: Fixture[];
 }
 
-export function PlayerTooltip({ player, avgFdr }: Props) {
+export function PlayerTooltip({ player, avgFdr, nextFixtures }: Props) {
   return (
     <div className="bg-white border border-gray-200 rounded-lg shadow-lg p-3 text-sm min-w-[180px]">
       <div className="font-semibold text-gray-900 mb-1 flex items-center gap-1.5">
@@ -45,6 +47,7 @@ export function PlayerTooltip({ player, avgFdr }: Props) {
           <span>Avg FDR</span>
           <span className="font-medium">{avgFdr.toFixed(2)}</span>
         </div>
+        <NextFixtureLines fixtures={nextFixtures} />
       </div>
     </div>
   );

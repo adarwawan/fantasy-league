@@ -2,11 +2,13 @@ import { useCallback, useState } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
 import { useScatter } from '../../hooks/useScatter';
 import { ScatterPlot } from './ScatterPlot';
-import { AxisSelector, type AxisKey } from './AxisSelector';
+import { AxisSelector, AXIS_OPTIONS, axisPositions, type AxisKey } from './AxisSelector';
 import { PlayerDrawer } from '../players/PlayerDrawer';
 import { FilterBar } from '../ui/FilterBar';
 import { Field } from '../ui/Field';
 import { PositionFilter, type Position } from '../ui/PositionFilter';
+import { EmptyState } from '../ui/EmptyState';
+import { fixturesInGW, nextGameweek, gameweekOdds } from '../../utils/nextFixture';
 import { PriceRange } from '../ui/PriceRange';
 import { ErrorState } from '../ui/ErrorState';
 import { PanelSkeleton } from '../ui/Skeletons';
@@ -20,8 +22,7 @@ const OWNERSHIP_FLOOR = 2; // percent global ownership
 
 function getAxisParam(sp: URLSearchParams, key: string, fallback: AxisKey): AxisKey {
   const v = sp.get(key);
-  const valid: AxisKey[] = ['global_ownership', 'top_n_ownership', 'effective_ownership', 'form', 'avg_fdr'];
-  return valid.includes(v as AxisKey) ? (v as AxisKey) : fallback;
+  return AXIS_OPTIONS.some(o => o.value === v) ? (v as AxisKey) : fallback;
 }
 
 /**
@@ -43,7 +44,9 @@ export function ScatterView() {
 
   const xAxis    = getAxisParam(searchParams, 'x', 'global_ownership');
   const yAxis    = getAxisParam(searchParams, 'y', 'form');
-  const pos      = searchParams.get('pos') as Position | null;
+  const allowed  = axisPositions(xAxis, yAxis);
+  const posParam = searchParams.get('pos') as Position | null;
+  const pos      = posParam && allowed && !allowed.includes(posParam) ? null : posParam;
   const maxPrice = searchParams.has('max_price')
     ? parseFloat(searchParams.get('max_price')!)
     : priceMax;
@@ -65,6 +68,7 @@ export function ScatterView() {
 
   const priceScoped: Player[] = (data?.players ?? []).filter(p => {
     if (pos && p.position !== pos) return false;
+    if (allowed && !allowed.includes(p.position)) return false;
     if (p.price < minPrice) return false;
     if (p.price > maxPrice) return false;
     return true;
@@ -73,8 +77,25 @@ export function ScatterView() {
   const isFringe = (p: Player): boolean =>
     !p.must_have && !p.watchlist && p.form < FORM_FLOOR && p.global_ownership < OWNERSHIP_FLOOR;
 
-  const filtered: Player[] = showAll ? priceScoped : priceScoped.filter(p => !isFringe(p));
-  const hiddenCount = priceScoped.length - filtered.length;
+  const visible: Player[] = showAll ? priceScoped : priceScoped.filter(p => !isFringe(p));
+  const hiddenCount = priceScoped.length - visible.length;
+
+  // Odds axes have no value for a blank or an unpriced fixture; leave those off and say so.
+  const nextGW = nextGameweek(data?.players ?? []);
+  const oddsKeys = [xAxis, yAxis].flatMap(a =>
+    a === 'next_cs_pct' ? ['cs_pct' as const] : a === 'next_xg' ? ['xg' as const] : []);
+  let blank = 0;
+  let unpriced = 0;
+  const filtered = oddsKeys.length === 0 ? visible : visible.filter(p => {
+    const fixtures = fixturesInGW(p, nextGW);
+    if (!fixtures.length) { blank++; return false; }
+    if (oddsKeys.some(k => gameweekOdds(fixtures, k) === null)) { unpriced++; return false; }
+    return true;
+  });
+  const leftOff = [
+    blank > 0 && `${blank} blank`,
+    unpriced > 0 && `${unpriced} without odds`,
+  ].filter(Boolean).join(', ');
 
   const handlePlayerClick = useCallback((p: Player) => setSelectedPlayer(p), []);
   const handleDrawerClose = useCallback(() => setSelectedPlayer(null), []);
@@ -88,7 +109,12 @@ export function ScatterView() {
 
   return (
     <>
-      <FilterBar summary={`${filtered.length} players · click a dot to inspect`}>
+      <FilterBar summary={[
+        `${filtered.length} players`,
+        oddsKeys.length > 0 && nextGW !== null && `GW${nextGW} odds`,
+        leftOff && `left off: ${leftOff}`,
+        'click a dot to inspect',
+      ].filter(Boolean).join(' · ')}>
         <Field label="X axis" htmlFor="axis-x">
           <AxisSelector label="X" value={xAxis} onChange={v => set({ x: v })} />
         </Field>
@@ -97,7 +123,7 @@ export function ScatterView() {
         </Field>
 
         <Field label="Position">
-          <PositionFilter value={pos} onChange={p => set({ pos: p })} />
+          <PositionFilter value={pos} allowed={allowed} onChange={p => set({ pos: p })} />
         </Field>
 
         <Field label="Price (£m)">
@@ -126,12 +152,17 @@ export function ScatterView() {
         </label>
       </FilterBar>
 
-      <ScatterPlot
-        players={filtered}
-        xAxis={xAxis}
-        yAxis={yAxis}
-        onPlayerClick={handlePlayerClick}
-      />
+      {filtered.length === 0 && unpriced > 0 ? (
+        <EmptyState what={`odds for GW${nextGW}`} hint="They appear once bookmakers price the fixtures." />
+      ) : (
+        <ScatterPlot
+          players={filtered}
+          xAxis={xAxis}
+          yAxis={yAxis}
+          nextGW={nextGW}
+          onPlayerClick={handlePlayerClick}
+        />
+      )}
 
       <PlayerDrawer player={selectedPlayer} onClose={handleDrawerClose} />
     </>
