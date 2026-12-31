@@ -3,6 +3,7 @@ import { Button } from '../ui/Button';
 import { SegmentedControl } from '../ui/SegmentedControl';
 import { PositionBadge } from '../common/PositionBadge';
 import { TeamBadge } from '../ui/TeamBadge';
+import { minutesSecurity } from '../../utils/minutes';
 import type { LineupRole } from '../../utils/rankImpact';
 import type { PitchPick } from './Pitch';
 
@@ -20,6 +21,7 @@ interface Props {
 export function PlayerEditor({ pick, roles, onRole, onSellPrice, onRemove, onDetails }: Props) {
   const { player, sellPrice, role } = pick;
   const delta = sellPrice - player.price;
+  const minutes = minutesSecurity(player);
   return (
     <div className="rounded-lg border border-line bg-surface px-3 py-2.5">
       <div className="mb-2 flex items-center gap-2">
@@ -34,6 +36,7 @@ export function PlayerEditor({ pick, roles, onRole, onSellPrice, onRemove, onDet
           Details
         </button>
       </div>
+      {minutes.tone === 'down' && <p className="mb-2 text-xs text-warn">Minutes down: {minutes.title}</p>}
       <div className="flex flex-wrap items-center gap-2">
         <SegmentedControl label={`Lineup role for ${player.name}`} size="sm" value={role} onChange={onRole} options={roles} />
         <label htmlFor="sell-price" className="text-xs text-slate-400">Sell £</label>

@@ -2,6 +2,7 @@ import { TeamBadge } from '../ui/TeamBadge';
 import type { Player } from '../../types/player';
 import type { Team } from '../../types/team';
 import { PositionBadge } from '../common/PositionBadge';
+import { MinutesDownBadge } from '../common/MinutesDownBadge';
 import { SetPieceBadges } from '../common/SetPieceBadge';
 import { FixtureChip } from './FixtureChip';
 
@@ -17,6 +18,7 @@ export function PlayerCard({
   currentGw,
   onClick,
   embedded = false,
+  showMinutesDown = false,
 }: {
   player: Player;
   teams?: Team[];
@@ -24,6 +26,8 @@ export function PlayerCard({
   onClick?: (p: Player) => void;
   /** Sits inside another bordered container (the planner's squad row): drop own frame so cards never nest. */
   embedded?: boolean;
+  /** Flag dropped minutes. For the planner's add list; the Players list stays a clean scan (decision 003). */
+  showMinutesDown?: boolean;
 }) {
   const diff = player.top_n_ownership - player.global_ownership;
   const diffColor = diff > 0 ? 'text-emerald-400' : diff < 0 ? 'text-red-400' : 'text-slate-400';
@@ -42,6 +46,7 @@ export function PlayerCard({
         <div className="flex items-center gap-1.5 min-w-0">
           <span className={`shrink-0 w-2 h-2 rounded-full ${STATUS_DOT[player.status]}`} title={player.news || player.status} />
           <span className="text-sm font-semibold text-slate-100 truncate">{player.name}</span>
+          {showMinutesDown && <MinutesDownBadge player={player} />}
           {/* First- and second-choice set-piece duties; full order in the drawer */}
           <SetPieceBadges player={player} maxOrder={2} />
         </div>

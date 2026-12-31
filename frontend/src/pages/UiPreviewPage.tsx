@@ -52,7 +52,7 @@ const POSITION_OPTIONS = [
 ] as const;
 const TONES: ChipTone[] = ['neutral', 'good', 'warn', 'bad', 'info', 'gk', 'def', 'mid', 'fwd'];
 const MINUTES: { label: string; tone: ChipTone; dim?: boolean }[] = [
-  { label: 'Nailed', tone: 'good' }, { label: 'Rotation', tone: 'warn' }, { label: 'Bench risk', tone: 'bad' },
+  { label: 'Nailed', tone: 'good' }, { label: 'Minutes down', tone: 'warn' }, { label: 'Rotation', tone: 'warn' }, { label: 'Bench risk', tone: 'bad' },
   { label: 'Doubt', tone: 'warn' }, { label: 'Out', tone: 'neutral' }, { label: '—', tone: 'neutral', dim: true },
 ];
 const fixture = (difficulty: Fixture['difficulty'], opp: string, ha: 'H' | 'A', gw: number, odds = false): Fixture => ({

@@ -6,6 +6,7 @@ import (
 	"log/slog"
 	"math"
 	"net/http"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -17,6 +18,11 @@ import (
 
 // recentPointsWindow is how many finished gameweeks of points to show per player.
 const recentPointsWindow = 5
+
+// minutesHistoryWindow is how many finished gameweeks of minutes to load. It is
+// longer than the recent window so the frontend can tell a regular whose minutes
+// dropped from a player who never had them (last 3 matches vs the 6 before).
+const minutesHistoryWindow = 9
 
 type playerStore interface {
 	QueryPlayers(ctx context.Context, gameID, pos string, maxPrice float64, sort string, topN int) ([]store.PlayerRow, error)
@@ -84,6 +90,9 @@ type playerJSON struct {
 	RecentMinutes []gwMinutesJSON `json:"recent_minutes"`
 	StartRate     *float64        `json:"start_rate"`
 	AvgMinutes    int             `json:"avg_minutes"`
+	// EarlierMinutes is the gameweeks just before RecentMinutes, same shape and
+	// order. It feeds the "minutes down" label only, never StartRate/AvgMinutes.
+	EarlierMinutes []gwMinutesJSON `json:"earlier_minutes"`
 }
 
 type gwPointsJSON struct {
@@ -296,16 +305,44 @@ func (h *PlayersHandler) recentPoints(ctx context.Context, game string) map[stri
 	return pts
 }
 
-// recentMinutes returns each player's per-gameweek minutes and starts over the
-// recent window. Like recent points this is auxiliary, so a query error degrades
+// recentMinutes returns each player's per-gameweek minutes and starts over
+// minutesHistoryWindow, oldest → newest. Like recent points this is auxiliary, so a query error degrades
 // to no history rather than failing the request.
 func (h *PlayersHandler) recentMinutes(ctx context.Context, game string) map[string][]store.GWMinutes {
-	mins, err := h.store.QueryRecentGWMinutesByGW(ctx, game, recentPointsWindow)
+	mins, err := h.store.QueryRecentGWMinutesByGW(ctx, game, minutesHistoryWindow)
 	if err != nil {
 		slog.Warn("recent minutes: query failed", "game", game, "err", err)
 		return nil
 	}
 	return mins
+}
+
+// recentCutoffGW returns the first gameweek of the recent window: the oldest of
+// the last `window` gameweeks seen across all players. It is taken over everyone
+// because a player's own rows can stop early (he left the league), and slicing
+// his last rows would then pass off old gameweeks as recent.
+func recentCutoffGW(mins map[string][]store.GWMinutes, window int) int {
+	seen := map[int]bool{}
+	for _, rows := range mins {
+		for _, gm := range rows {
+			seen[gm.GW] = true
+		}
+	}
+	gws := make([]int, 0, len(seen))
+	for gw := range seen {
+		gws = append(gws, gw)
+	}
+	if len(gws) <= window {
+		return 0
+	}
+	sort.Ints(gws)
+	return gws[len(gws)-window]
+}
+
+// splitMinutes separates a player's rows (oldest → newest) at the cutoff.
+func splitMinutes(mins []store.GWMinutes, cutoff int) (earlier, recent []store.GWMinutes) {
+	i := sort.Search(len(mins), func(i int) bool { return mins[i].GW >= cutoff })
+	return mins[:i], mins[i:]
 }
 
 // minutesSecurity converts a player's per-gameweek minutes into the JSON view
@@ -342,6 +379,7 @@ func minutesSecurity(mins []store.GWMinutes) ([]gwMinutesJSON, *float64, int) {
 
 func buildPlayersResponse(game string, gw, topN int, rows []store.PlayerRow, mustHave, watchlist map[string]bool, recent map[string][]store.GWPoints, recentMins map[string][]store.GWMinutes) playersResponse {
 	players := make([]playerJSON, len(rows))
+	cutoff := recentCutoffGW(recentMins, recentPointsWindow)
 	for i, r := range rows {
 		fixtures := make([]fixtureJSON, len(r.Fixtures))
 		for j, f := range r.Fixtures {
@@ -355,7 +393,9 @@ func buildPlayersResponse(game string, gw, topN int, rows []store.PlayerRow, mus
 		for j, gp := range recent[r.ID] {
 			recentPts[j] = gwPointsJSON{GW: gp.GW, Points: gp.Points}
 		}
-		recentMinutes, startRate, avgMinutes := minutesSecurity(recentMins[r.ID])
+		earlier, recentRows := splitMinutes(recentMins[r.ID], cutoff)
+		recentMinutes, startRate, avgMinutes := minutesSecurity(recentRows)
+		earlierMinutes, _, _ := minutesSecurity(earlier)
 		players[i] = playerJSON{
 			ID:                   r.ID,
 			GameID:               r.GameID,
@@ -379,6 +419,7 @@ func buildPlayersResponse(game string, gw, topN int, rows []store.PlayerRow, mus
 			RecentMinutes:        recentMinutes,
 			StartRate:            startRate,
 			AvgMinutes:           avgMinutes,
+			EarlierMinutes:       earlierMinutes,
 		}
 	}
 	return playersResponse{

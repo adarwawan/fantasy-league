@@ -4,6 +4,7 @@ import { Card } from '../ui/Card';
 import type { GWMinutes, GWPoints, Player } from '../../types/player';
 import type { Team } from '../../types/team';
 import { MinutesChip } from '../common/MinutesChip';
+import { minutesSecurity } from '../../utils/minutes';
 import { PositionBadge } from '../common/PositionBadge';
 import { DUTY_META, SetPieceBadge, setPieceDuties } from '../common/SetPieceBadge';
 import { FixtureChip } from './FixtureChip';
@@ -137,6 +138,7 @@ export function PlayerDrawer({ player, teams, currentGw, onClose }: Props) {
   const diff = player ? player.top_n_ownership - player.global_ownership : 0;
   const diffColor = diff > 0 ? 'text-emerald-400' : diff < 0 ? 'text-red-400' : 'text-slate-400';
   const diffSign  = diff > 0 ? '+' : '';
+  const minutes   = player ? minutesSecurity(player) : null;
 
   return (
     <>
@@ -251,6 +253,10 @@ export function PlayerDrawer({ player, teams, currentGw, onClose }: Props) {
                     <p className="text-sm font-semibold text-slate-100 tabular-nums">{player.avg_minutes}'</p>
                   </Card>
                 </div>
+                {/* Spelled out here because the chip's title is hover-only. */}
+                {minutes?.tone === 'down' && (
+                  <p className="mt-3 text-xs text-warn">Minutes down: {minutes.title}</p>
+                )}
               </div>
             )}
 

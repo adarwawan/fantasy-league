@@ -38,6 +38,8 @@ export interface Player {
   recent_minutes:    GWMinutes[];
   start_rate:        number | null; // fixtures started ÷ fixtures the club played; null = no data
   avg_minutes:       number;
+  // The gameweeks just before recent_minutes. Optional: the frontend can deploy before the API.
+  earlier_minutes?:  GWMinutes[];
 }
 
 export interface GWPoints {

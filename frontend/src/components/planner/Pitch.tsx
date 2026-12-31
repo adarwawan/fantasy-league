@@ -1,6 +1,8 @@
 import type { Player } from '../../types/player';
 import type { LineupRole } from '../../utils/rankImpact';
 import type { Team } from '../../types/team';
+import { minutesSecurity } from '../../utils/minutes';
+import { MinutesDownBadge } from '../common/MinutesDownBadge';
 import { TeamBadge } from '../ui/TeamBadge';
 import { FixtureChip } from '../players/FixtureChip';
 
@@ -84,12 +86,13 @@ export function Pitch({ picks, teams, currentGw, selectedId, onSelect, onEmptySl
 function Token({ pick, teams, currentGw, selected, onSelect }: { pick: PitchPick; teams?: Team[]; currentGw?: number; selected: boolean; onSelect: (id: string) => void }) {
   const { player, role } = pick;
   const next = player.fixtures[0];
+  const minutesDown = minutesSecurity(player).tone === 'down';
   return (
     <button
       type="button"
       onClick={() => onSelect(player.id)}
       aria-pressed={selected}
-      aria-label={`${player.name}, ${player.position}, ${role === 'captain' ? 'captain' : role === 'bench' ? 'bench' : 'starting'}`}
+      aria-label={`${player.name}, ${player.position}, ${role === 'captain' ? 'captain' : role === 'bench' ? 'bench' : 'starting'}${minutesDown ? ', minutes down' : ''}`}
       className={`relative flex w-[4.1rem] shrink-0 flex-col items-center gap-0.5 rounded-lg px-0.5 py-1 transition-colors sm:w-[5.25rem] hov:bg-white/10 focus:outline-none foc:outline foc:outline-2 foc:outline-accent-ring ${selected ? 'bg-white/15' : ''} ${player.status === 'injured' ? 'opacity-60' : ''}`}
     >
       <span className={`relative flex h-8 w-8 items-center justify-center rounded-full bg-surface ring-2 ${RING[player.position]}`}>
@@ -100,6 +103,8 @@ function Token({ pick, teams, currentGw, selected, onSelect }: { pick: PitchPick
             className={`absolute -left-0.5 -top-0.5 h-2.5 w-2.5 rounded-full border border-surface ${STATUS_DOT[player.status]}`}
           />
         )}
+        {/* A badge, not a label: a text row would push this fixture out of line with its neighbours'. */}
+        <MinutesDownBadge player={player} className="absolute -bottom-1 -right-1.5" />
         {role === 'captain' && (
           <span className="absolute -right-1.5 -top-1.5 flex h-4 w-4 items-center justify-center rounded-full bg-warn text-xs font-bold leading-none text-surface">C</span>
         )}

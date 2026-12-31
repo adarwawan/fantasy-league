@@ -69,3 +69,37 @@ func TestMinutesSecurity(t *testing.T) {
 		})
 	}
 }
+
+func TestSplitMinutes(t *testing.T) {
+	gws := func(from, to int) []store.GWMinutes {
+		var out []store.GWMinutes
+		for gw := from; gw <= to; gw++ {
+			out = append(out, store.GWMinutes{GW: gw, Minutes: 90, Starts: 1, Fixtures: 1})
+		}
+		return out
+	}
+	mins := map[string][]store.GWMinutes{
+		"ever-present": gws(9, 17),
+		"left early":   gws(9, 14), // his rows stop: only GW13-14 are recent
+		"new signing":  gws(16, 17),
+	}
+	cutoff := recentCutoffGW(mins, recentPointsWindow)
+	if cutoff != 13 {
+		t.Fatalf("cutoff: want 13, got %d", cutoff)
+	}
+	for name, want := range map[string][2]int{
+		"ever-present": {4, 5},
+		"left early":   {4, 2},
+		"new signing":  {0, 2},
+		"no rows":      {0, 0},
+	} {
+		earlier, recent := splitMinutes(mins[name], cutoff)
+		if len(earlier) != want[0] || len(recent) != want[1] {
+			t.Errorf("%s: want %v earlier/recent, got %d/%d", name, want, len(earlier), len(recent))
+		}
+	}
+	// Early season: fewer gameweeks than the window means everything is recent.
+	if got := recentCutoffGW(map[string][]store.GWMinutes{"a": gws(1, 4)}, recentPointsWindow); got != 0 {
+		t.Errorf("early season cutoff: want 0, got %d", got)
+	}
+}
