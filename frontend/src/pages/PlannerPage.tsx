@@ -20,6 +20,7 @@ import { PriceRange } from '../components/ui/PriceRange';
 import { InlineEmpty } from '../components/ui/EmptyState';
 import { PageHeader } from '../components/layout/PageHeader';
 import { Pitch } from '../components/planner/Pitch';
+import { MinutesDownStrip } from '../components/planner/MinutesDownStrip';
 import { PlayerEditor } from '../components/planner/PlayerEditor';
 import { RankImpactPanel } from '../components/planner/RankImpactPanel';
 import { SegmentedControl } from '../components/ui/SegmentedControl';
@@ -354,6 +355,8 @@ export function PlannerPage() {
             </p>
           )}
 
+          <MinutesDownStrip picks={picks} selectedId={selectedId} onSelect={setSelectedId} />
+
           <Pitch
             picks={picks}
             teams={teamsData?.teams}
@@ -446,7 +449,7 @@ export function PlannerPage() {
                     return (
                       <div key={player.id} className="flex items-center gap-2">
                         <div className="min-w-0 flex-1">
-                          <PlayerCard player={player} teams={teamsData?.teams} currentGw={data?.meta.gw} onClick={setSelectedPlayer} />
+                          <PlayerCard player={player} teams={teamsData?.teams} currentGw={data?.meta.gw} onClick={setSelectedPlayer} showMinutesDown />
                         </div>
                         <Button
                           onClick={() => addPlayer(player)}
