@@ -7,7 +7,20 @@
 // pipeline.
 package fotmob
 
-import "time"
+import (
+	"strings"
+	"time"
+)
+
+// flexID is a provider id: numeric JSON from FotMob, a string from PitchAPI.
+type flexID string
+
+func (f *flexID) UnmarshalJSON(b []byte) error {
+	if s := strings.Trim(string(b), `"`); s != "null" {
+		*f = flexID(s)
+	}
+	return nil
+}
 
 // --- FotMob wire types -------------------------------------------------------
 
@@ -42,17 +55,17 @@ type matchPayload struct {
 }
 
 type team struct {
-	ID   int    `json:"id"`
+	ID   flexID `json:"id"`
 	Name string `json:"name"`
 }
 
 // shot is one shotmap entry. Coordinates are in metres on a 105x68 pitch,
 // already normalised so the shooting team attacks x=105.
 type shot struct {
-	ID        int64   `json:"id"`
+	ID        flexID  `json:"id"`
 	EventType string  `json:"eventType"` // Goal | AttemptSaved | Miss | Post
-	TeamID    int     `json:"teamId"`
-	PlayerID  int64   `json:"playerId"`
+	TeamID    flexID  `json:"teamId"`
+	PlayerID  flexID  `json:"playerId"`
 	Name      string  `json:"playerName"`
 	X         float64 `json:"x"`
 	Y         float64 `json:"y"`

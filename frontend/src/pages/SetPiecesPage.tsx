@@ -8,6 +8,7 @@ import { usePageTitle } from '../hooks/usePageTitle';
 import { FilterBar } from '../components/ui/FilterBar';
 import { Field } from '../components/ui/Field';
 import { SearchInput } from '../components/ui/SearchInput';
+import { StaleDataNotice } from '../components/ui/StaleDataNotice';
 import { TeamCard } from '../components/setpiece/TeamCard';
 
 export function SetPiecesPage() {
@@ -28,6 +29,8 @@ export function SetPiecesPage() {
         description="Observed from match shot data — each team's real penalty / free-kick takers and set-piece target men, independent of FPL's declared order."
         meta={data ? `Last ${data.window_matches} matches` : undefined}
       />
+
+      <StaleDataNotice updatedAt={data?.updated_at} />
 
       {teams.length > 0 && (
         <FilterBar summary={`${filtered.length} of ${teams.length} teams`}>

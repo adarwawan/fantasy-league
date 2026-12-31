@@ -3,6 +3,7 @@ package handler
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -112,5 +113,48 @@ func TestSyncHealth_OneStaleGameFailsOverall(t *testing.T) {
 
 	if rr.Code != http.StatusServiceUnavailable {
 		t.Fatalf("status = %d, want 503 when any game stale", rr.Code)
+	}
+}
+
+func TestSyncHealth_Feeds(t *testing.T) {
+	now := time.Date(2026, 8, 14, 12, 0, 0, 0, time.UTC)
+	tests := []struct {
+		name      string
+		updated   time.Time
+		err       error
+		wantCode  int
+		wantStale bool
+		wantTime  bool
+	}{
+		{"fresh", now.Add(-5 * time.Hour), nil, http.StatusOK, false, true},
+		{"stale", now.Add(-30 * time.Hour), nil, http.StatusServiceUnavailable, true, true},
+		{"never synced", time.Time{}, nil, http.StatusServiceUnavailable, true, false},
+		{"read error", time.Time{}, errors.New("db down"), http.StatusServiceUnavailable, true, false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			cache := newMapCache()
+			cache.setSyncStatus("fpl", now.Add(-time.Hour)) // a healthy game must not mask the feed
+
+			h := NewSyncHealthHandler(cache, []string{"fpl"}, 26*time.Hour).WithFeeds(Feed{
+				Name:      "shotzone",
+				UpdatedAt: func(context.Context) (time.Time, error) { return tt.updated, tt.err },
+			})
+			h.now = func() time.Time { return now }
+
+			rr := httptest.NewRecorder()
+			h.Sync(rr, httptest.NewRequest(http.MethodGet, "/health/sync", nil))
+
+			if rr.Code != tt.wantCode {
+				t.Fatalf("status = %d, want %d", rr.Code, tt.wantCode)
+			}
+			resp := decodeHealth(t, rr.Body.Bytes())
+			if len(resp.Feeds) != 1 || resp.Feeds[0].Stale != tt.wantStale || (resp.Feeds[0].UpdatedAt != nil) != tt.wantTime {
+				t.Fatalf("unexpected feeds: %+v", resp.Feeds)
+			}
+			if resp.Games[0].Stale {
+				t.Fatalf("game should stay fresh: %+v", resp.Games[0])
+			}
+		})
 	}
 }

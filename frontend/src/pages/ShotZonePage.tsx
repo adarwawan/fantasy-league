@@ -12,6 +12,7 @@ import { Select } from '../components/ui/Select';
 import { SearchInput } from '../components/ui/SearchInput';
 import { SegmentedControl } from '../components/ui/SegmentedControl';
 import { TeamBadge } from '../components/ui/TeamBadge';
+import { StaleDataNotice } from '../components/ui/StaleDataNotice';
 import { ZoneDiagram } from '../components/shotzone/ZoneDiagram';
 import { TakenTable } from '../components/shotzone/TakenTable';
 import { ConcededStats } from '../components/shotzone/ConcededStats';
@@ -94,6 +95,8 @@ export function ShotZonePage() {
   return (
     <div>
       {header}
+
+      <StaleDataNotice updatedAt={teamsData?.updated_at} />
 
       <FilterBar>
         <Field label="Show">

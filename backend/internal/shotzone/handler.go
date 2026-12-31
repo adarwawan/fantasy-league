@@ -33,6 +33,12 @@ func NewHandler(store *Store, cache Cache, windowMatches int) *Handler {
 	return &Handler{store: store, cache: cache, windowMatches: windowMatches}
 }
 
+// UpdatedAt reports when the board behind this handler was last rebuilt, for the
+// /health/sync probe. Zero time when it never has been.
+func (h *Handler) UpdatedAt(ctx context.Context) (time.Time, error) {
+	return h.store.BoardUpdatedAt(ctx)
+}
+
 // --- response DTOs ---------------------------------------------------------
 
 type takenRow struct {

@@ -1,8 +1,6 @@
 package fotmob
 
 import (
-	"strconv"
-
 	"fantasy-league/internal/setpiece"
 	"fantasy-league/internal/shotzone"
 )
@@ -57,8 +55,7 @@ func Parse(matchID, season string, m matchData) ([]setpiece.Event, []shotzone.Ev
 		if s.TeamID == m.Away.ID {
 			forTeam, against = m.Away, m.Home
 		}
-		shotID := strconv.FormatInt(s.ID, 10)
-		playerID := strconv.FormatInt(s.PlayerID, 10)
+		shotID, playerID := string(s.ID), string(s.PlayerID)
 		isGoal := s.EventType == "Goal"
 
 		role, duty, open := classify(s.Situation)
