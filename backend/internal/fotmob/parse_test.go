@@ -47,16 +47,16 @@ func TestParseRealMatch(t *testing.T) {
 }
 
 func TestParseRules(t *testing.T) {
-	home, away := team{ID: 1, Name: "Tottenham Hotspur"}, team{ID: 2, Name: "Everton"}
+	home, away := team{ID: "1", Name: "Tottenham Hotspur"}, team{ID: "2", Name: "Everton"}
 	m := matchData{Home: home, Away: away, Shots: []shot{
-		{ID: 1, TeamID: 1, PlayerID: 10, Situation: "FreeKick", EventType: "Goal", XG: 0.1},
-		{ID: 2, TeamID: 2, PlayerID: 20, Situation: "FromCorner", ShotType: "Header"},
-		{ID: 3, TeamID: 1, PlayerID: 11, Situation: "RegularPlay", IsOwnGoal: true},
-		{ID: 4, TeamID: 1, PlayerID: 11, Situation: "ThrowInSetPiece", X: 100, Y: 34},
-		{ID: 5, TeamID: 1, PlayerID: 11, Situation: "Mystery"},
+		{ID: "1", TeamID: "1", PlayerID: "10", Situation: "FreeKick", EventType: "Goal", XG: 0.1},
+		{ID: "2", TeamID: "2", PlayerID: "20", Situation: "FromCorner", ShotType: "Header"},
+		{ID: "3", TeamID: "1", PlayerID: "11", Situation: "RegularPlay", IsOwnGoal: true},
+		{ID: "4", TeamID: "1", PlayerID: "11", Situation: "ThrowInSetPiece", X: 100, Y: 34},
+		{ID: "5", TeamID: "1", PlayerID: "11", Situation: "Mystery"},
 		// Same player, same minute, same zone: v1's key would merge these.
-		{ID: 6, TeamID: 2, PlayerID: 21, Situation: "RegularPlay", Min: 5, X: 100, Y: 34},
-		{ID: 7, TeamID: 2, PlayerID: 21, Situation: "RegularPlay", Min: 5, X: 100, Y: 34},
+		{ID: "6", TeamID: "2", PlayerID: "21", Situation: "RegularPlay", Min: 5, X: 100, Y: 34},
+		{ID: "7", TeamID: "2", PlayerID: "21", Situation: "RegularPlay", Min: 5, X: 100, Y: 34},
 	}}
 	sp, sz := Parse("m", "2026", m)
 

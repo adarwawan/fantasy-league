@@ -168,6 +168,10 @@ func main() {
 	if cfg.FMEnabled {
 		spV2Store := setpiece.NewStoreV2(pg.Pool())
 		szV2Store := shotzone.NewStoreV2(pg.Pool())
+		fmSource, err := fotmob.NewSource(cfg.FMProvider, cfg.PitchAPIKey, cfg.OddsCacheTTL, cache)
+		if err != nil {
+			log.Fatalf("fotmob source: %v", err)
+		}
 		fmService := fotmob.NewService(fotmob.Config{
 			Enabled:         cfg.FMEnabled,
 			Season:          cfg.FMSeason,
@@ -175,7 +179,7 @@ func main() {
 			SZWindowMatches: cfg.FMSZWindowMatches,
 			RecencyHalfLife: cfg.FMRecencyHalfLife,
 			RequestDelay:    500 * time.Millisecond,
-		}, fotmob.NewClient(cfg.OddsCacheTTL, cache), spV2Store, szV2Store)
+		}, fmSource, spV2Store, szV2Store)
 		spV2Handler = setpiece.NewHandler(spV2Store, cache, cfg.FMSPWindowMatches)
 		szV2Handler = shotzone.NewHandler(szV2Store, cache, cfg.FMSZWindowMatches)
 
@@ -233,6 +237,13 @@ func main() {
 		monitoredGames = append(monitoredGames, src.GameID())
 	}
 	syncHealthH := handler.NewSyncHealthHandler(cache, monitoredGames, cfg.SyncFreshnessMaxAge)
+	// Only the boards users actually see (v1 or v2, per serve_v2) are monitored.
+	if activeSP != nil {
+		syncHealthH.WithFeeds(handler.Feed{Name: "setpiece", UpdatedAt: activeSP.UpdatedAt})
+	}
+	if activeSZ != nil {
+		syncHealthH.WithFeeds(handler.Feed{Name: "shotzone", UpdatedAt: activeSZ.UpdatedAt})
+	}
 
 	// Router
 	r := chi.NewRouter()

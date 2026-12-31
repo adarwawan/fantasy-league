@@ -67,9 +67,10 @@ form:
 sync:
   # Number of managers whose picks are fetched in parallel during a sync.
   picks_workers: 8
-  # A game is reported unhealthy by GET /health/sync when its last successful
-  # sync is older than this. The scheduled sync runs daily, so this must exceed
-  # 24h; external monitors (Healthchecks.io / UptimeRobot) page on the 503.
+  # A game, or a served set-piece/shot-zone board, is reported unhealthy by
+  # GET /health/sync when its last successful sync is older than this. The
+  # scheduled syncs run daily, so this must exceed 24h; external monitors
+  # (Healthchecks.io / UptimeRobot) page on the 503.
   freshness_max_age: 26h
 
 # Set-piece detector — isolated Understat module (docs/set-piece-detector.md).
@@ -104,6 +105,10 @@ shotzone:
 fotmob:
   enabled: true
   serve_v2: true
+  # Where the shots come from: "fotmob", or "pitchapi" (needs the PITCHAPI_KEY
+  # secret). Both fill the same tables and each board uses one provider's rows, so
+  # switching never double-counts and switching back needs no reload.
+  provider: pitchapi
   season: "2026"                # starting year (2026 = 2026/27)
   setpiece_window_matches: 6
   shotzone_window_matches: 6

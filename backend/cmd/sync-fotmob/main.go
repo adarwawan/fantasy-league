@@ -1,5 +1,6 @@
 // sync-fotmob is a one-shot CLI for manually triggering the FotMob (v2)
-// set-piece + shot-zone sync. Usage: go run ./cmd/sync-fotmob
+// set-piece + shot-zone sync, from the configured FM_PROVIDER.
+// Usage: go run ./cmd/sync-fotmob
 package main
 
 import (
@@ -30,6 +31,10 @@ func main() {
 		log.Fatalf("redis: %v", err)
 	}
 
+	source, err := fotmob.NewSource(cfg.FMProvider, cfg.PitchAPIKey, cfg.OddsCacheTTL, cache)
+	if err != nil {
+		log.Fatalf("fotmob source: %v", err)
+	}
 	svc := fotmob.NewService(fotmob.Config{
 		Enabled:         true, // force-run regardless of FM_ENABLED
 		Season:          cfg.FMSeason,
@@ -37,7 +42,7 @@ func main() {
 		SZWindowMatches: cfg.FMSZWindowMatches,
 		RecencyHalfLife: cfg.FMRecencyHalfLife,
 		RequestDelay:    500 * time.Millisecond,
-	}, fotmob.NewClient(cfg.OddsCacheTTL, cache), setpiece.NewStoreV2(pg.Pool()), shotzone.NewStoreV2(pg.Pool()))
+	}, source, setpiece.NewStoreV2(pg.Pool()), shotzone.NewStoreV2(pg.Pool()))
 
 	if err := svc.Sync(ctx); err != nil {
 		log.Fatalf("fotmob sync: %v", err)

@@ -62,7 +62,9 @@ type Config struct {
 
 	// FotMob v2 of the set-piece / shot-zone feeds (internal/fotmob).
 	FMEnabled         bool
-	FMServeV2         bool // serve /api/setpiece and /api/shot-zones from v2
+	FMProvider        string // "fotmob" | "pitchapi"
+	PitchAPIKey       string // secret, env only
+	FMServeV2         bool   // serve /api/setpiece and /api/shot-zones from v2
 	FMSeason          string
 	FMSPWindowMatches int
 	FMSZWindowMatches int
@@ -112,6 +114,7 @@ type coldConfig struct {
 		SyncCron      string `yaml:"sync_cron"`
 	} `yaml:"shotzone"`
 	FotMob struct {
+		Provider        string `yaml:"provider"`
 		Enabled         bool   `yaml:"enabled"`
 		ServeV2         bool   `yaml:"serve_v2"`
 		Season          string `yaml:"season"`
@@ -187,6 +190,7 @@ func loadColdConfig() coldConfig {
 	cc.ShotZone.WindowMatches = 6
 	cc.ShotZone.SyncCron = "30 6 * * *"
 	cc.FotMob.Enabled = false
+	cc.FotMob.Provider = "fotmob"
 	cc.FotMob.Season = "2026"
 	cc.FotMob.SPWindowMatches = 6
 	cc.FotMob.SZWindowMatches = 6
@@ -272,6 +276,8 @@ func Load() Config {
 		SZSyncCron:      envStringOr("SZ_SYNC_CRON", cc.ShotZone.SyncCron),
 
 		FMEnabled:         envBoolOr("FM_ENABLED", cc.FotMob.Enabled),
+		FMProvider:        envStringOr("FM_PROVIDER", cc.FotMob.Provider),
+		PitchAPIKey:       os.Getenv("PITCHAPI_KEY"),
 		FMServeV2:         envBoolOr("FM_SERVE_V2", cc.FotMob.ServeV2),
 		FMSeason:          envStringOr("FM_SEASON", cc.FotMob.Season),
 		FMSPWindowMatches: envIntOr("FM_SP_WINDOW_MATCHES", cc.FotMob.SPWindowMatches),

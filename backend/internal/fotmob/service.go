@@ -2,8 +2,10 @@ package fotmob
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
+	"slices"
 	"time"
 
 	"fantasy-league/internal/setpiece"
@@ -25,13 +27,13 @@ type Config struct {
 // recompute both boards. Each match is fetched once for both features.
 type Service struct {
 	cfg    Config
-	client *Client
+	source Source
 	sp     *setpiece.Store // NewStoreV2
 	sz     *shotzone.Store // NewStoreV2
 }
 
-func NewService(cfg Config, client *Client, sp *setpiece.Store, sz *shotzone.Store) *Service {
-	return &Service{cfg: cfg, client: client, sp: sp, sz: sz}
+func NewService(cfg Config, source Source, sp *setpiece.Store, sz *shotzone.Store) *Service {
+	return &Service{cfg: cfg, source: source, sp: sp, sz: sz}
 }
 
 func (s *Service) Sync(ctx context.Context) error {
@@ -40,9 +42,9 @@ func (s *Service) Sync(ctx context.Context) error {
 		return nil
 	}
 	season := s.cfg.Season
-	slog.Info("fotmob sync start", "season", season)
+	slog.Info("fotmob sync start", "provider", s.source.Name(), "season", season)
 
-	ids, err := s.client.FinishedMatches(ctx, season)
+	refs, err := s.source.FinishedMatches(ctx, season)
 	if err != nil {
 		return fmt.Errorf("FinishedMatches: %w", err)
 	}
@@ -54,40 +56,51 @@ func (s *Service) Sync(ctx context.Context) error {
 		return fmt.Errorf("ExistingMatchIDs: %w", err)
 	}
 
-	var fetched, skipped int
-	for _, id := range ids {
+	var known, fetched, pending, failed int
+	for _, ref := range refs {
+		id := ref.ID
 		if existing[id] {
+			known++
 			continue
 		}
 		if ctx.Err() != nil {
 			return ctx.Err()
 		}
-		m, err := s.client.Match(ctx, id)
+		m, err := s.source.Match(ctx, ref)
+		if errors.Is(err, errNoShots) {
+			slog.Info("fotmob: shot data not published yet", "match", id)
+			pending++
+			continue
+		}
 		if err != nil {
 			slog.Warn("fotmob: fetch match failed", "match", id, "err", err)
-			skipped++
+			failed++
 			continue
 		}
 		spEvents, szEvents := Parse(id, season, m)
 		if err := s.sp.UpsertEvents(ctx, spEvents); err != nil {
 			slog.Warn("fotmob: upsert setpiece events failed", "match", id, "err", err)
-			skipped++
+			failed++
 			continue
 		}
 		if err := s.sz.UpsertEvents(ctx, szEvents); err != nil {
 			slog.Warn("fotmob: upsert shotzone events failed", "match", id, "err", err)
-			skipped++
+			failed++
 			continue
 		}
 		fetched++
 		time.Sleep(s.cfg.RequestDelay)
 	}
-	slog.Info("fotmob matches processed", "fetched", fetched, "skipped", skipped, "known", len(existing))
+	slog.Info("fotmob matches processed", "fetched", fetched, "pending", pending, "failed", failed, "known", known)
+	if err := checkCoverage(len(refs), known, fetched, failed); err != nil {
+		return err
+	}
 
 	szAll, err := s.sz.ReadEvents(ctx, season)
 	if err != nil {
 		return fmt.Errorf("ReadEvents shotzone: %w", err)
 	}
+	szAll = slices.DeleteFunc(szAll, func(e shotzone.Event) bool { return !s.source.Owns(e.MatchID) })
 	if len(szAll) == 0 {
 		slog.Warn("fotmob: no shot events, leaving boards intact", "season", season)
 		return nil
@@ -96,6 +109,7 @@ func (s *Service) Sync(ctx context.Context) error {
 	if err != nil {
 		return fmt.Errorf("ReadEvents setpiece: %w", err)
 	}
+	spAll = slices.DeleteFunc(spAll, func(e setpiece.Event) bool { return !s.source.Owns(e.MatchID) })
 	if len(spAll) > 0 {
 		board := setpiece.Aggregate(spAll, setpiece.AggregateConfig{
 			WindowMatches: s.cfg.SPWindowMatches, RecencyHalfLife: s.cfg.RecencyHalfLife,
@@ -115,5 +129,20 @@ func (s *Service) Sync(ctx context.Context) error {
 		return fmt.Errorf("ReplaceConcededBoard: %w", err)
 	}
 	slog.Info("fotmob sync complete", "setpiece_events", len(spAll), "shot_events", len(szAll))
+	return nil
+}
+
+// checkCoverage decides whether a run may rebuild the boards. Rebuilding stamps
+// updated_at, so a run that learned nothing because the provider refused it must
+// fail instead: otherwise frozen data looks fresh to /health/sync and the UI. The
+// 90% floor keeps a half-finished backfill (new season, or a provider switch) from
+// replacing a full board with a partial one.
+func checkCoverage(finished, known, fetched, failed int) error {
+	if failed > 0 && fetched == 0 {
+		return fmt.Errorf("all %d new matches failed, leaving boards intact", failed)
+	}
+	if failed > 0 && (known+fetched)*10 < finished*9 {
+		return fmt.Errorf("only %d of %d finished matches stored, leaving boards intact", known+fetched, finished)
+	}
 	return nil
 }

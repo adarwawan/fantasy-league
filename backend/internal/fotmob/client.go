@@ -8,6 +8,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"strings"
 	"time"
 )
 
@@ -42,15 +43,15 @@ func NewClientWithBase(baseURL string, cacheTTL time.Duration, cache Cache) *Cli
 
 // FinishedMatches returns ids of finished Premier League matches for a season
 // given as its starting year ("2026" = 2026/2027).
-func (c *Client) FinishedMatches(ctx context.Context, season string) ([]string, error) {
-	y, err := time.Parse("2006", season)
+func (c *Client) FinishedMatches(ctx context.Context, season string) ([]matchRef, error) {
+	label, err := seasonLabel(season)
 	if err != nil {
-		return nil, fmt.Errorf("season %q: want a starting year", season)
+		return nil, err
 	}
 	q := url.Values{}
 	q.Set("id", fmt.Sprint(premierLeague))
 	q.Set("ccode3", "GBR")
-	q.Set("season", fmt.Sprintf("%d/%d", y.Year(), y.Year()+1))
+	q.Set("season", label)
 	body, err := c.get(ctx, "/api/data/leagues?"+q.Encode())
 	if err != nil {
 		return nil, fmt.Errorf("leagues: %w", err)
@@ -59,26 +60,38 @@ func (c *Client) FinishedMatches(ctx context.Context, season string) ([]string, 
 	if err := json.Unmarshal(body, &p); err != nil {
 		return nil, fmt.Errorf("decode leagues: %w", err)
 	}
-	var ids []string
+	var refs []matchRef
 	for _, m := range p.Fixtures.AllMatches {
 		// `finished` only, never the provisional state (docs/decisions/002).
 		if m.Status.Finished && !m.Status.Cancelled {
-			ids = append(ids, m.ID)
+			refs = append(refs, matchRef{ID: m.ID})
 		}
 	}
-	return ids, nil
+	return refs, nil
+}
+
+// seasonLabel turns a starting year into the providers' form: "2026" -> "2026/2027".
+func seasonLabel(season string) (string, error) {
+	y, err := time.Parse("2006", season)
+	if err != nil {
+		return "", fmt.Errorf("season %q: want a starting year", season)
+	}
+	return fmt.Sprintf("%d/%d", y.Year(), y.Year()+1), nil
+}
+
+func (c *Client) Name() string { return ProviderFotMob }
+
+// Owns: every id that isn't PitchAPI's is FotMob's (plain numbers).
+func (c *Client) Owns(matchID string) bool {
+	return !strings.HasPrefix(matchID, pitchAPIMatchPrefix)
 }
 
 // Match returns a finished match's shots. Finished matches are immutable, so the
 // slim form is cached for cacheTTL.
-func (c *Client) Match(ctx context.Context, id string) (matchData, error) {
-	if c.cache != nil {
-		if b, err := c.cache.Get(ctx, matchCacheKey+id); err == nil && b != nil {
-			var m matchData
-			if json.Unmarshal(b, &m) == nil {
-				return m, nil
-			}
-		}
+func (c *Client) Match(ctx context.Context, ref matchRef) (matchData, error) {
+	id := ref.ID
+	if m, ok := cachedMatch(ctx, c.cache, matchCacheKey+id); ok {
+		return m, nil
 	}
 	body, err := c.get(ctx, "/api/data/matchDetails?matchId="+url.QueryEscape(id))
 	if err != nil {
@@ -88,12 +101,32 @@ func (c *Client) Match(ctx context.Context, id string) (matchData, error) {
 	if err != nil {
 		return matchData{}, fmt.Errorf("match %s: %w", id, err)
 	}
-	if c.cache != nil {
-		if b, err := json.Marshal(m); err == nil {
-			_ = c.cache.Set(ctx, matchCacheKey+id, b, c.cacheTTL)
-		}
-	}
+	cacheMatch(ctx, c.cache, matchCacheKey+id, m, c.cacheTTL)
 	return m, nil
+}
+
+func cachedMatch(ctx context.Context, cache Cache, key string) (matchData, bool) {
+	if cache == nil {
+		return matchData{}, false
+	}
+	b, err := cache.Get(ctx, key)
+	if err != nil || b == nil {
+		return matchData{}, false
+	}
+	var m matchData
+	if json.Unmarshal(b, &m) != nil {
+		return matchData{}, false
+	}
+	return m, true
+}
+
+func cacheMatch(ctx context.Context, cache Cache, key string, m matchData, ttl time.Duration) {
+	if cache == nil {
+		return
+	}
+	if b, err := json.Marshal(m); err == nil {
+		_ = cache.Set(ctx, key, b, ttl)
+	}
 }
 
 func decodeMatch(body []byte) (matchData, error) {
@@ -104,7 +137,7 @@ func decodeMatch(body []byte) (matchData, error) {
 	if p.Content.Shotmap == nil {
 		// Also what FotMob's {"error":true} body decodes to. Erroring keeps the
 		// match unprocessed so a later run retries once shot data is published.
-		return matchData{}, fmt.Errorf("no shotmap")
+		return matchData{}, errNoShots
 	}
 	t, err := time.Parse(time.RFC3339, p.General.MatchTimeUTC)
 	if err != nil {
